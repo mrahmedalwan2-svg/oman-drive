@@ -1,7 +1,7 @@
 {
  "name": "سياقة عُمان: الدوار والطريق والعلامات",
  "short_name": "سياقة عُمان",
- "description": "دليل سياقة لعُمان بالعربي والإنجليزي: دوار بمسارين ثلاثي الأبعاد، مكانك في الطريق، العلامات، واختبار تجريبي. المدرب جمال الشرجي +968 9955 2465",
+ "description": "تعلّم السياقة في عُمان بالصور والحركة: دوار بمسارين ثلاثي الأبعاد، دروس متحركة، العلامات، واختبار تجريبي. المدرب جمال الشرجي +968 9955 2465",
  "lang": "ar",
  "dir": "rtl",
  "id": "./",
@@ -9,12 +9,88 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
- "background_color": "#2b3036",
- "theme_color": "#2b3036",
- "categories": ["education", "navigation"],
+ "background_color": "#F2F4F7",
+ "theme_color": "#F2F4F7",
+ "categories": [
+  "education",
+  "navigation"
+ ],
  "icons": [
-  {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-  {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-  {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "الدوار",
+   "short_name": "الدوار",
+   "url": "./#round",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "العلامات",
+   "short_name": "العلامات",
+   "url": "./#signs",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "الاختبار",
+   "short_name": "الاختبار",
+   "url": "./#test",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "img/shot-home.webp",
+   "sizes": "780x1688",
+   "type": "image/webp",
+   "form_factor": "narrow",
+   "label": "الرئيسية"
+  },
+  {
+   "src": "img/shot-cases.webp",
+   "sizes": "780x1688",
+   "type": "image/webp",
+   "form_factor": "narrow",
+   "label": "حالات الدوار"
+  },
+  {
+   "src": "img/shot-drive.webp",
+   "sizes": "780x1688",
+   "type": "image/webp",
+   "form_factor": "narrow",
+   "label": "القيادة ثلاثية الأبعاد"
+  }
  ]
 }

@@ -19,6 +19,7 @@ const f1=x=>(Math.round(Math.min(x,99)*10)/10).toFixed(1);
 
 /* ---------- the 12 cases: traffic set-up (texts live in content.js) ---------- */
 const CASES=['empty','carLeft','inner','exitBefore','wrongSig','queue','truck','laneChange','blind','cutAcross','ped','missed'];
+/* amb:false = no passing traffic. The side car of 'blind' and 'missed' needs the outer lane free to appear. */
 const CS={
  empty:{route:2,amb:false},
  carLeft:{route:2,cars:[{arm:180,exit:2,lane:'R',off:2.0},{arm:90,exit:3,lane:'L',off:12.5,type:'suv'}]},
@@ -28,10 +29,10 @@ const CS={
  queue:{route:2,queue:true,cars:[{arm:180,exit:2,lane:'R',off:6.2},{arm:90,exit:3,lane:'L',off:17,type:'suv'}]},
  truck:{route:2,cars:[{arm:180,exit:2,lane:'R',off:1.8,type:'bus'},{arm:90,exit:3,lane:'L',off:15}]},
  laneChange:{route:3,t0:130,overtake:true},
- blind:{route:3,blind:true},
+ blind:{route:3,blind:true,amb:false},
  cutAcross:{route:2,cut:true,cars:[{arm:90,exit:4,lane:'L',off:1.4,type:'suv',tag:'C',kAfter:0.55}]},
  ped:{route:1,ped:true},
- missed:{route:3,blocker:true}
+ missed:{route:3,blocker:true,amb:false}
 };
 const ctext=id=>(OD.C.cases||{})[id]||{t:{ar:id,en:id},goal:{ar:'',en:''},look:{ar:'',en:''},rule:{ar:'',en:''}};
 
@@ -80,6 +81,7 @@ const S={cur:'empty',mode:'learn',routeSel:1,level:2,view:'top',ts:1,snd:1,hints
 try{const v=JSON.parse(localStorage.getItem('od.sim')||'{}');if(v.snd!=null)S.snd=v.snd;if(v.hints!=null)S.hints=v.hints;if(v.view)S.view=v.view}catch(e){}
 const saveS=()=>{try{localStorage.setItem('od.sim',JSON.stringify({snd:S.snd,hints:S.hints,view:S.view}))}catch(e){}};
 const ui={};let want,look,curLook;
+let RO=null,attT=0,attF=0,attShown=false,attN=0,attSlow=0;const ATT_A0=0.24;
 
 /* ---------- textures ---------- */
 const FONT='Alexandria, "IBM Plex Sans Arabic", Arial, sans-serif';
@@ -118,18 +120,18 @@ function mark(){const m={p:[],c:[]};
  m.arc=(r,a1,a2,w,col,dash,gap)=>{if(!dash){m.arcS(r,a1,a2,w,col);return}const dA=dash/r/D2R,gA=gap/r/D2R;for(let a=a1;a<a2;a+=dA+gA)m.arcS(r,a,Math.min(a2,a+dA),w,col)};
  return m}
 function build(){
- scene=new THREE.Scene();scene.fog=new THREE.Fog(0xdfe9ee,240,1350);
+ scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd6e8f5,420,1750);
  scene.add(new THREE.HemisphereLight(0xffffff,0xb9a57d,0.74));const sun=new THREE.DirectionalLight(0xffffff,0.5);sun.position.set(60,120,30);scene.add(sun);
  const mat=c=>new THREE.MeshLambertMaterial({color:c});
  Object.assign(M,{asph:mat(0x3d434a),curb:mat(0xdcd6c8),grass:mat(0x78a552),apron:mat(0xb7a98e),sand:mat(0xd7c193),gold:mat(0xc9a227),trunk:mat(0x8a6a45),frond:mat(0x4f8a3a),post:mat(0x9aa1a8),white:mat(0xf3eee4),bld:[0xf3eee4,0xe7ddcc,0xdacdb4].map(mat)});
  /* sky dome and the Hajar mountains on the horizon */
- const sg=new THREE.SphereGeometry(1600,32,16),sp=sg.attributes.position,sc=[],h0=new THREE.Color(0xe3ecef),h1=new THREE.Color(0x8fb9dc);
- for(let i=0;i<sp.count;i++){const f=clamp(sp.getY(i)/1600*1.7,0,1),c=h0.clone().lerp(h1,f);sc.push(c.r,c.g,c.b)}
+ const sg=new THREE.SphereGeometry(1600,32,16),sp=sg.attributes.position,sc=[],h0=new THREE.Color(0xd6e8f5),h1=new THREE.Color(0x4f9fe6);
+ for(let i=0;i<sp.count;i++){const f=clamp(sp.getY(i)/1600*3.4,0,1),c=h0.clone().lerp(h1,f);sc.push(c.r,c.g,c.b)}
  sg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));scene.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false})));
  const mp=[],mc=[],NM=140;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const hs=[];for(let i=0;i<=NM;i++)hs.push(i===NM?hs[0]:40+90*Math.abs(Math.sin(i*0.31))+60*rnd());
  for(let i=0;i<NM;i++){const a0=i/NM*Math.PI*2,a1=(i+1)/NM*Math.PI*2,R0=880,R1=980,p=(a,r,y)=>[Math.cos(a)*r,y,-Math.sin(a)*r];
   const A=p(a0,R0,-4),B=p(a1,R0,-4),C=p(a1,R1,hs[i+1]),Dd=p(a0,R1,hs[i]);mp.push(...A,...B,...C,...A,...C,...Dd);
-  for(let k=0;k<6;k++){const top=k===2||k===4||k===5;mc.push(top?0.62:0.52,top?0.54:0.45,top?0.43:0.36)}}
+  for(let k=0;k<6;k++){const top=k===2||k===4||k===5;mc.push(top?0.70:0.55,top?0.55:0.42,top?0.41:0.32)}}
  const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute(mp,3));mg.setAttribute('color',new THREE.Float32BufferAttribute(mc,3));mg.computeVertexNormals();
  scene.add(new THREE.Mesh(mg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:true})));
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),M.sand);ground.rotation.x=-Math.PI/2;ground.position.y=-0.04;scene.add(ground);
@@ -356,13 +358,16 @@ function viewOf(g){const first=g.list[0];if(first&&first.sig&&first.t>=1.5)retur
 /* ---------- traffic generation ---------- */
 const AMB_CASE=[[0,1],[90,1]];
 function spawnAmbient(){
- let th,exit;if(D&&D.kind==='case'){[th,exit]=AMB_CASE[Math.floor(Math.random()*2)]}else{th=[0,90,180][Math.floor(Math.random()*3)];const r=Math.random();exit=r<0.33?1:r<0.68?2:r<0.9?3:4}
+ let th,exit;if(D&&D.kind==='case'){[th,exit]=AMB_CASE[Math.floor(Math.random()*2)]}else{const arms=D?[0,90,180]:[0,90,180,270];th=arms[Math.floor(Math.random()*arms.length)];const r=Math.random();exit=r<0.33?1:r<0.68?2:r<0.9?3:4}
  const lane=exit<=2?'R':'L',sp=armP(th,80,lane==='R'?ENR:ENL);for(const c of cars){const dx=c.pos.x-sp[0],dy=c.pos.y-sp[1];if(dx*dx+dy*dy<180)return false}
- const T=['car','car','car','suv','suv','pickup'][Math.floor(Math.random()*6)];addCar('traffic',makePath({th,exit,lane,t0:80}),{v:9,auto:true,type:T});return true;
+ const lr=!D&&!cars.some(c=>c.learner)&&Math.random()<0.6;
+ const T=lr?'car':['car','car','car','suv','suv','pickup'][Math.floor(Math.random()*6)];addCar('traffic',makePath({th,exit,lane,t0:80}),{v:9,auto:true,type:T,learner:lr});return true;
 }
 function ambGap(){const lv=D?D.level:2;if(D&&D.kind==='case')return 5.5+Math.random()*4;return lv>=3?1.7+Math.random()*1.1:(D&&D.mode==='learn'?3.6+Math.random()*1.6:3.0+Math.random()*1.6)}
+/* free drive: after a real wait at the line no new cars are sent, so a safe gap always comes */
+function courtesy(){return !!(D&&D.kind==='free'&&D.T0!=null&&!D.went&&D.simT-D.T0>(D.mode==='learn'?2.5:D.level>=3?10:7))}
 function simStep(dt){
- const lv=D?D.level:2;if(lv>=1){spawnT-=dt;if(spawnT<=0)spawnT=spawnAmbient()?ambGap():0.4}
+ const lv=D?D.level:2;if(lv>=1&&!courtesy()){spawnT-=dt;if(spawnT<=0)spawnT=spawnAmbient()?ambGap():0.4}
  if(D)D.simT+=dt;
  for(const c of cars.slice()){if(c.pace){pace(c,dt);continue}drive(c,dt);if(c!==player&&c.s>=c.P.L-0.5)removeCar(c)}
  for(const p of peds)stepPed(p,dt);
@@ -425,11 +430,11 @@ function onEv(e){
  switch(e.id){
  case 'intro':
   if(free){if(learn){cap([['cap_intro',{n:D.route,dir:t('r'+D.route)}],['cap_'+(D.lane==='R'?'laneR':'laneL')]]);slow(3.2)}else{player.hold=0;ask('lane')}}
-  else{cap(cs.queue?[['cap_queue']]:[ctext(D.cid).goal]);slow(2.6)}break;
+  else{const c=ctext(D.cid);cap(cs.queue?[['cap_queue']]:[c.s||c.goal]);slow(2.6)}break;
  case 'sig':if(cs.overtake){player.sig=0;break}if(free&&!learn)ask('sig');else{player.sig=sigVal(D.route);if(free){cap([['cap_'+sigKey(D.route)]]);slow(2.2)}}break;
  case 'laneQ':if(learn){cap([['cap_overtake']]);slow(2.6);D.later.push([2.4,()=>laneWait()])}else ask('laneQ');break;
  case 'look':cap([['cap_lookLeft']]);break;
- case 'emptyQ':if(learn)cap([ctext('empty').look]);else ask('emptyQ');break;
+ case 'emptyQ':if(learn)cap([['cap_lookLeft']]);else ask('emptyQ');break;
  case 'gap':D.atGap=true;if(!(D.autoEntry&&D.cid==='empty'))player.hold=k.gw-0.5;break;
  case 'inside':if(D.went)cap([['cap_inside']]);break;
  case 'exitSig':if(free&&!learn)ask('exitSig');else{player.sig=1;cap([['cap_exitSig']]);if(learn)slow(2)}break;
@@ -518,7 +523,7 @@ function finish(){
  else if(D.mode==='practice'){const score=Math.max(0,100-D.notes.reduce((a,n)=>a+n.pen,0));D.res={score,pass:score>=70&&!crit};if(OD.Store&&OD.Store.round)OD.Store.round(D.route,score,D.res.pass)}
  else{D.res={learn:true};if(OD.Store&&OD.Store.roundWatched)OD.Store.roundWatched(D.route)}
  renderSheet();renderCases();
- if(D.kind==='case')speak(L(ctext(D.cid).rule));
+ if(D.kind==='case'){const c=ctext(D.cid);speak(L(c.r||c.rule))}
 }
 /* every frame: the controller that watches the learner's drive */
 function control(dtR,dt){
@@ -599,7 +604,7 @@ function updCam(dtR){
   if(pts.length>1){tx=pts.reduce((s,q)=>s+q[0],0)/pts.length;ty=pts.reduce((s,q)=>s+q[1],0)/pts.length;for(const q of pts)span=Math.max(span,Math.hypot(q[0]-tx,q[1]-ty))}
   else{const f=clamp(0.62-(Math.hypot(p.x,p.y)-40)/150,0.25,0.62);tx=lerp(p.x,0,f);ty=lerp(p.y,0,f)}
   const hgt=(a<0.8?104:a<1.3?84:66)+Math.max(0,span-18)*1.6,back=hgt*0.46;want.set(tx,hgt,-ty+back);look.set(tx,0,-ty+3);
- }else{want.set(p.x-p.hx*13,6.5,-(p.y-p.hy*13));look.set(p.x+p.hx*10,1,-(p.y+p.hy*10))}
+ }else{const B=S.view==='thumb'?[17,10,12]:[13,6.5,10];want.set(p.x-p.hx*B[0],B[1],-(p.y-p.hy*B[0]));look.set(p.x+p.hx*B[2],1,-(p.y+p.hy*B[2]))}
  cam.position.lerp(want,1-Math.exp(-dtR*3.2));curLook.lerp(look,1-Math.exp(-dtR*4.5));cam.lookAt(curLook);
 }
 function setView(v){
@@ -628,7 +633,8 @@ function updGauge(){
 
 /* ---------- loop ---------- */
 function frame(now){
- raf=requestAnimationFrame(frame);const dtR=Math.min(0.05,last?(now-last)/1000:0.016);last=now;clock+=dtR;
+ raf=requestAnimationFrame(frame);const raw=last?(now-last)/1000:0.016,dtR=Math.min(0.05,raw);last=now;clock+=dtR;
+ if(S.attract){attFrame(dtR,raw);return}
  if(RP&&D){stepReplay(dtR)}else{
   const dt=dtR*S.ts;let rem=dt;while(rem>1e-5){const h=Math.min(rem,0.02);simStep(h);rem-=h}
   control(dtR,dt);record(dt);
@@ -639,14 +645,37 @@ function frame(now){
  }
  updCam(dtR);render();
 }
+/* the live roundabout on the home screen: traffic goes round and the camera circles slowly */
+function attCam(){const a=ATT_A0+attT*0.045,cx=Math.cos(a),cz=Math.sin(a);cam.position.set(cx*84,25,cz*84);cam.lookAt(cx*19,0,cz*19)}
+function attFrame(dtR,raw){
+ /* a phone that cannot keep up gets the still picture instead */
+ if(attN<90){attN++;if(raw>0.06)attSlow++;if(attN===90&&attSlow>=55){S.attract=false;OD.Sim.pause();if(OD.Sim.onSlow)OD.Sim.onSlow();return}}
+ let rem=dtR;while(rem>1e-5){const h=Math.min(rem,0.02);simStep(h);rem-=h}
+ const on=(clock*1.6)%1<0.5;for(const c of cars){place(c,dtR);const sg=autoSig(c);c.sigShown=sg;c.mesh.set(on&&sg<0,on&&sg>0)}
+ attT+=dtR;attF^=1;if(attF&&attShown)return;
+ attDraw();if(!attShown){attShown=true;if(OD.Sim.onLive)OD.Sim.onLive()}
+}
+function attDraw(){
+ attCam();for(const s of exitSprites)s.visible=false;OV.zone.visible=false;OV.lookSpr.visible=false;for(let i=0;i<4;i++){OV.halos[i].visible=false;OV.labels[i].visible=false}
+ renderer.render(scene,cam);
+}
+function attract(host){
+ if(!mounted||!host||!ui.dv.hidden||!window.THREE)return false;
+ if(!renderer&&!init3D(true))return false;
+ if(ui.cv.parentElement!==host){host.appendChild(ui.cv);if(RO)RO.observe(host)}
+ if(!S.attract){S.attract=true;attShown=false;attN=0;attSlow=0;D=null;stopReplay();clearAll();spawnT=0;for(let i=0;i<320;i++)simStep(0.05)}
+ cam.fov=48;cam.near=0.5;cam.updateProjectionMatrix();resize();
+ if(!active){active=true;last=0;raf=requestAnimationFrame(frame)}
+ return true;
+}
 function render(){
- const drv=S.view==='driver'&&!RP;if(player)player.mesh.g.visible=!drv&&!RP;for(const s of exitSprites)s.visible=!drv;if(ribbon)ribbon.visible=!drv&&!RP;
+ const drv=S.view==='driver'&&!RP;if(player)player.mesh.g.visible=!drv&&!RP;for(const s of exitSprites)s.visible=!drv&&!S.clean;if(ribbon)ribbon.visible=!drv&&!RP;
  if(drv&&player){mirrorTick=(mirrorTick+1)%4;const k=['rear','l','r','map'][mirrorTick];if(k==='map')for(const s of exitSprites)s.visible=true;
   renderer.setRenderTarget(RT[k]);renderer.render(scene,HC[k]);renderer.setRenderTarget(null);for(const s of exitSprites)s.visible=false}
  renderer.render(scene,cam);
  if(drv){renderer.autoClear=false;renderer.clearDepth();renderer.render(hud.scene,hud.cam);renderer.autoClear=true}
 }
-function resize(){if(!renderer||ui.dv.hidden)return;const r=ui.stage.getBoundingClientRect();W=Math.max(2,Math.round(r.width));H=Math.max(2,Math.round(r.height));renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();layoutHud()}
+function resize(){if(!renderer)return;const host=ui.cv.parentElement;if(!host)return;const r=host.getBoundingClientRect();if(r.width<2||r.height<2)return;W=Math.round(r.width);H=Math.round(r.height);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,S.attract?1.5:1.75));renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();layoutHud()}
 
 /* ---------- interface ---------- */
 const ICON={
@@ -663,11 +692,7 @@ const ICON={
 };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function seg(name,items,cur){return `<div class="seg" role="group" data-g="${name}">${items.map(([v,lab])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${lab}</button>`).join('')}</div>`}
-function renderCases(){
- if(!ui.sel)return;const st=(OD.Store&&OD.Store.d&&OD.Store.d.cases)||{};
- ui.sel.innerHTML=`<div class="cases" role="list">${CASES.map((id,i)=>{const s=st[id]||{},c=ctext(id);return `<button type="button" class="ccard${s.pass?' ok':''}" data-case="${id}" role="listitem"><span class="cn">${s.pass?'✓':i+1}</span><span class="ct">${esc(L(c.t))}</span><span class="cs">${s.pass?esc(t('c_passed')):s.watched?esc(t('c_watched')):esc(L(c.goal))}</span></button>`}).join('')}
- <button type="button" class="ccard free" data-case="free"><span class="cn">∞</span><span class="ct">${esc(t('tab_free'))}</span><span class="cs">${esc(t('mode_learn'))} · ${esc(t('mode_practice'))}</span></button></div>`;
-}
+function renderCases(){if(OD.Sim.onChange)OD.Sim.onChange()}
 function drawSteps(){
  if(!D||!player){ui.steps.innerHTML='';return}const uniq=[...new Set(D.ev.map(e=>e.id).filter(id=>STEP[id]&&id!=='look'))];const ci=uniq.indexOf(D.cur==='look'?'gap':D.cur);
  ui.steps.innerHTML=uniq.map((id,i)=>{const c=D.cur==='end'||i<ci?'done':i===ci?'now':'todo';return c==='now'?`<li class="now"><b>${i+1}/${uniq.length}</b> ${esc(t(STEP[id]))}</li>`:`<li class="${c}" title="${esc(t(STEP[id]))}"></li>`}).join('');
@@ -684,7 +709,7 @@ function renderSheet(){
    <div class="frow"><span>${esc(t('route'))}</span>${seg('route',[[1,t('r1')],[2,t('r2')],[3,t('r3')],[4,t('r4')],['rand',t('rRand')]],S.routeSel)}</div>
    <div class="frow"${S.mode==='learn'?' hidden':''}><span>${esc(t('level'))}</span>${seg('level',[[1,t('lv1')],[2,t('lv2')],[3,t('lv3')]],S.level)}</div>`;
    if(renderer)A.innerHTML=`<button type="button" class="btn primary" data-a="start">${esc(t('start'))}</button>`}
-  else{const c=ctext(S.cur);C.innerHTML=`<p class="brief"><b>${esc(t('c_goal'))}:</b> ${esc(L(c.goal))}</p><p class="brief"><b>${esc(t('c_look'))}:</b> ${esc(L(c.look))}</p>${renderer?'':`<p class="brief"><b>${esc(t('c_rule'))}:</b> ${esc(L(c.rule))}</p>`}`;
+  else{const c=ctext(S.cur);C.innerHTML=`<p class="brief">${esc(L(c.s||c.goal))}</p>`;
    if(renderer)A.innerHTML=`<button type="button" class="btn" data-a="watch">${ICON.eye}<span>${esc(t('watch'))}</span></button><button type="button" class="btn primary" data-a="try">${esc(t('tryIt'))}</button>`}
   return}
  if(D.res){
@@ -693,9 +718,11 @@ function renderSheet(){
   let head='';if(D.kind==='case'&&D.mode==='practice')head=`<span class="res ${D.res.pass?'ok':'bad'}"><b>${D.res.pass?'✓':'✗'}</b> ${esc(t(D.res.pass?'res_ok':'res_retry'))}</span>`;
   else if(D.res.score!=null)head=`<span class="res ${D.res.pass?'ok':'bad'}"><b>${esc(t('res_score',{s:D.res.score}))}</b> ${esc(t(D.res.pass?'res_pass':'res_fail'))}</span>`;
   else head=`<strong>${esc(t('cap_done'))}</strong>`;
-  const rule=D.kind==='case'?`<p class="rule"><b>${esc(t('c_rule'))}:</b> ${esc(L(ctext(D.cid).rule))}</p>`:'';
+  const cc=ctext(D.cid),rule=D.kind==='case'?`<p class="rule">${esc(L(cc.r||cc.rule))}</p>`:'';
   C.innerHTML=head+(goods.length||bads.length?`<ul class="notes">${goods.map(n=>`<li class="good">✓ ${esc(nt(n))}</li>`).join('')}${bads.map(n=>`<li class="${n.crit?'bad':'warn'}">✗ ${esc(nt(n))}</li>`).join('')}</ul>`:(D.mode==='practice'&&D.kind==='free'?`<p>${esc(t('res_clean'))}</p>`:''))+rule;
-  A.innerHTML=`<button type="button" class="btn" data-a="replay">${esc(t('replay'))}</button><button type="button" class="btn" data-a="again">${esc(t('again'))}</button><button type="button" class="btn primary" data-a="next">${esc(D.kind==='case'?t('nextCase'):t('nextRoute'))}</button>`;return}
+  /* after watching: try it yourself; after a miss: try again; after a pass: next */
+  const ab=(act,key,main)=>`<button type="button" class="btn${main?' primary':''}" data-a="${act}">${esc(t(key))}</button>`;
+  A.innerHTML=ab('replay','replay')+(D.kind!=='case'?ab('again','again')+ab('next','nextRoute',1):D.mode==='learn'?ab('next','nextCase')+ab('try','tryIt',1):D.res.pass?ab('again','again')+ab('next','nextCase',1):ab('next','nextCase')+ab('again','again',1));return}
  if(D.fb){C.innerHTML=`<span class="fb ${D.fb.ok?'ok':'bad'}">${D.fb.ok?'✓ '+esc(t('fb_ok')):'✗'}</span> ${esc(capText([D.fb.msg]))}`;if(!D.fb.ok)A.innerHTML=`<button type="button" class="btn primary" data-a="cont">${esc(t('cont'))}</button>`;return}
  if(D.q){ui.sheet.classList.add('s-q');const q=D.q;C.innerHTML=`<strong>${esc(capText([q.text]))}</strong>`;if(q.spatial)O.classList.add('ltr');O.innerHTML=q.opts.map(([v,lab])=>optBtn(v,lab,q.spatial)).join('');return}
  C.textContent=D.cap?capText(D.cap):'';
@@ -707,21 +734,19 @@ function labels(){
  for(const b of ui.dv.querySelectorAll('.lk span'))b.textContent=t(b.parentNode.dataset.look==='-1'?'lookL':'lookR');
  ui.dv.querySelector('.dv-x').setAttribute('aria-label',t('sg_close'));ui.dv.querySelector('.dv-re').setAttribute('aria-label',t('again'));
 }
-function buildUI(sel){
- ui.sel=sel;renderCases();
+function buildUI(){
  const dv=document.createElement('div');dv.className='drive';dv.hidden=true;dv.setAttribute('role','dialog');dv.setAttribute('aria-modal','true');
  dv.innerHTML=`<div class="dv-stage" dir="ltr"><canvas class="sim-cv"></canvas>
   <div class="dv-top"><button type="button" class="ib dv-x">${ICON.x}</button><div class="dv-title" dir="auto"></div><button type="button" class="ib dv-re">${ICON.re}</button>
    <button type="button" class="ib dv-view">${ICON.cam}</button><button type="button" class="ib dv-snd"></button><button type="button" class="ib dv-hint">${ICON.hint}</button></div>
   <div class="dv-ind"><span class="ind l">${ICON.L}</span><span class="spd-w"><b class="spd">0</b><small class="unit"></small></span><span class="ind r">${ICON.R}</span></div>
   <div class="dv-look" hidden><button type="button" class="lk" data-look="-1">${ICON.L}<span></span></button><button type="button" class="lk" data-look="1"><span></span>${ICON.R}</button></div>
-  <div class="dv-badge" hidden></div><div class="sim-toast" role="status" aria-live="assertive"></div><div class="nogl" hidden></div></div>
+  <div class="dv-badge" dir="auto" hidden></div><div class="sim-toast" dir="auto" role="status" aria-live="assertive"></div><div class="nogl" dir="auto" hidden></div></div>
  <div class="dv-sheet"><div class="gm" hidden><span class="gm-t"></span><b class="gm-v"></b><div class="gm-bar"><i></i><s class="m3"></s><s class="m45"></s></div><span class="gm-c"></span></div>
   <ol class="sim-steps"></ol><div class="sim-cap" aria-live="polite"></div><div class="sim-opts"></div><div class="sim-act"></div><button type="button" class="hud-go" data-a="go" hidden></button></div>`;
  document.body.appendChild(dv);const q=s=>dv.querySelector(s);
  Object.assign(ui,{dv,stage:q('.dv-stage'),cv:q('.sim-cv'),title:q('.dv-title'),view:q('.dv-view'),snd:q('.dv-snd'),hint:q('.dv-hint'),iL:q('.ind.l'),iR:q('.ind.r'),spd:q('.spd'),unit:q('.unit'),look:q('.dv-look'),badge:q('.dv-badge'),toast:q('.sim-toast'),nogl:q('.nogl'),
   sheet:q('.dv-sheet'),gm:q('.gm'),gmt:q('.gm-t'),gmb:q('.gm-bar i'),gmv:q('.gm-v'),gmc:q('.gm-c'),steps:q('.sim-steps'),cap:q('.sim-cap'),opts:q('.sim-opts'),act:q('.sim-act'),go:q('.hud-go')});
- sel.addEventListener('click',e=>{const b=e.target.closest('[data-case]');if(b)open(b.dataset.case)});
  q('.dv-x').addEventListener('click',()=>close(true));
  q('.dv-re').addEventListener('click',()=>{if(D)startDrill(D.mode)});
  ui.view.addEventListener('click',()=>{const order=['top','chase','driver'];setView(order[(order.indexOf(S.view)+1)%3]);toast(S.view==='driver'?t('view_driver')+': '+t('drv_tip'):t('view_'+S.view),'info')});
@@ -741,30 +766,38 @@ function buildUI(sel){
  document.addEventListener('keydown',e=>{if(ui.dv.hidden)return;if(e.key==='Escape')close(true);else if((e.key===' '||e.key==='Enter')&&!ui.go.hidden&&e.target===document.body){e.preventDefault();onGo()}});
 }
 function open(id){
- S.cur=id;D=null;stopReplay();ui.go.hidden=true;ui.dv.hidden=false;document.documentElement.classList.add('drive-open');
+ S.attract=false;S.cur=id;D=null;stopReplay();ui.go.hidden=true;ui.dv.hidden=false;document.documentElement.classList.add('drive-open');
+ if(ui.cv.parentElement!==ui.stage)ui.stage.insertBefore(ui.cv,ui.stage.firstChild);
  if(!renderer)init3D();if(renderer)clearAll();
  try{history.pushState({drive:1},'')}catch(e){}
- labels();sndIcon();if(renderer){resize();setView(S.view)}else ui.look.hidden=true;
+ labels();sndIcon();ui.spd.textContent='0';ui.iL.classList.remove('on');ui.iR.classList.remove('on');if(renderer){resize();setView(S.view)}else ui.look.hidden=true;
  renderSheet();drawSteps();OD.Sim.resume();
  try{ui.dv.querySelector('.dv-x').focus({preventScroll:true})}catch(e){}
 }
-function close(back){if(!ui.dv||ui.dv.hidden)return;stopReplay();D=null;ui.go.hidden=true;if(renderer)clearAll();ui.dv.hidden=true;document.documentElement.classList.remove('drive-open');if('speechSynthesis' in window)speechSynthesis.cancel();OD.Sim.pause();renderCases();if(back){try{if(history.state&&history.state.drive)history.back()}catch(e){}}}
-function init3D(){
+function close(back){if(!ui.dv||ui.dv.hidden)return;stopReplay();D=null;ui.go.hidden=true;if(renderer)clearAll();ui.dv.hidden=true;document.documentElement.classList.remove('drive-open');if('speechSynthesis' in window)speechSynthesis.cancel();OD.Sim.pause();renderCases();if(back){try{if(history.state&&history.state.drive)history.back()}catch(e){}}if(OD.Sim.onClose)OD.Sim.onClose()}
+function init3D(silent){
  try{renderer=new THREE.WebGLRenderer({canvas:ui.cv,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))}catch(e){renderer=null}
- if(!renderer||!renderer.getContext()){renderer=null;ui.nogl.hidden=false;ui.nogl.textContent=t('webglFail');return false}
- build();if(window.ResizeObserver)new ResizeObserver(resize).observe(ui.stage);else window.addEventListener('resize',resize);return true;
+ if(!renderer||!renderer.getContext()){renderer=null;if(!silent){ui.nogl.hidden=false;ui.nogl.textContent=t('webglFail')}return false}
+ build();if(window.ResizeObserver){RO=new ResizeObserver(resize);RO.observe(ui.stage)}else window.addEventListener('resize',resize);return true;
 }
 
 /* ---------- public ---------- */
 OD.Sim={
- mount(el){if(mounted)return;mounted=true;buildUI(el)},
+ mount(){if(mounted)return;mounted=true;buildUI()},
+ attract,isOpen:()=>!!(ui.dv&&!ui.dv.hidden),
  pause(){active=false;if(raf)cancelAnimationFrame(raf);raf=0},
- resume(){if(!renderer||active||!ui.dv||ui.dv.hidden)return;active=true;last=0;raf=requestAnimationFrame(frame)},
+ resume(){if(!renderer||active||!ui.dv||(ui.dv.hidden&&!S.attract))return;active=true;last=0;raf=requestAnimationFrame(frame)},
  relabel(){if(!mounted)return;renderCases();if(!ui.dv.hidden){renderSheet();drawSteps();labels();sndIcon();if(renderer)setView(S.view);if(OV.lookSpr){OV.lookSpr.material.map.userData.draw=(g,w,h)=>drawTag('👁 '+t('lookHere'),'#1f4fa3')(g,w,h);redraw(OV.lookSpr.material.map)}for(const l of OV.labels||[])l.userData.key='';if(ui.gm)ui.gm._k=''}},
  open,close,cases:CASES,
- _debug:()=>({D,cars,player,S,peds,RP,gap:D&&player?gapInfo():null}),
+ _debug:()=>({D,cars,player,S,peds,RP,gap:D&&player?gapInfo():null,att:{n:attN,slow:attSlow,shown:attShown,on:!!S.attract,run:active}}),
  /* test hook: run the drive forward quickly without drawing */
  _advance(sec){let n=Math.ceil(sec/0.05);while(n-->0&&D){const dtR=0.05;clock+=dtR;const dt=dtR*S.ts;let rem=dt;while(rem>1e-5){const h=Math.min(rem,0.02);simStep(h);rem-=h}control(dtR,dt);record(dt);for(const c of cars){place(c,dt);c.sigShown=c===player?c.sig:(c.sigOverride!=null?c.sigOverride:autoSig(c))}}},
- _view:v=>setView(v)
+ _view:v=>setView(v),
+ /* capture hooks used to make the pictures in img/ */
+ _snap(o){S.clean=true;for(const c of cars){place(c,0);const sg=c===player?c.sig:(c.sigOverride!=null?c.sigOverride:autoSig(c));c.sigShown=sg;c.mesh.set(sg<0,sg>0)}updOverlays();OV.lookSpr.visible=false;for(const l of OV.labels)l.visible=false;
+  if(o&&player){const p=player.pos,rx=p.hy,ry=-p.hx,b=o.b||17,sd=o.side||0,a=o.a==null?12:o.a,ls=o.ls||0;cam.fov=o.fov||50;cam.near=0.5;cam.updateProjectionMatrix();cam.position.set(p.x-p.hx*b+rx*sd,o.u||10,-(p.y-p.hy*b+ry*sd));cam.lookAt(p.x+p.hx*a+rx*ls,o.lh||1,-(p.y+p.hy*a+ry*ls))}
+  else for(let i=0;i<40;i++)updCam(0.25);
+  render();S.clean=false;return ui.cv.toDataURL('image/png')},
+ _attShot(t){attT=t||0;for(const c of cars){place(c,0);const sg=autoSig(c);c.mesh.set(sg<0,sg>0)}attDraw();return ui.cv.toDataURL('image/png')}
 };
 })();

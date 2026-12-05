@@ -435,3 +435,93 @@ missed:{t:{ar:'لم تقدر تخرج؟ لفّ مرة ثانية',en:"Can't get 
   fb:{squeeze:{ar:'المدرب ضغط الفرامل! كنت ستصدم السيارة التي بجانبك.',en:'Your coach hit the brake! You would have hit the car beside you.'},stop:{ar:'الوقوف داخل الدوار خطر على من خلفك. أكمل لفة ثانية.',en:'Stopping on the roundabout puts the cars behind you at risk. Go round again.'}},crit:['squeeze']}}
 };
 })();
+
+/* ---------- v3: short words for the redesigned screens, the animated lessons, and one-line case texts ---------- */
+(function(){
+const OD=window.OD;
+Object.assign(OD.T.ar,{
+ langBtn:'EN',back:'رجوع',more:'المزيد',done:'تم',prev:'السابق',
+ h_continue:'كمّل',h_start:'ابدأ',h_caseN:'الحالة {i} من {n}',h_allCases:'كل الحالات',h_allDone:'أنهيت كل الحالات. أعدها متى شئت.',
+ h_test_t:'اختبار من 20 سؤالاً',h_test_best:'أفضل نتيجة: {b} من 20',h_test_new:'جرّب الآن',h_oman:'مهم في عُمان',
+ row_fines:'المخالفات',row_lic:'طريقك إلى الرخصة',row_tips:'نصائح قبل الفحص',row_set:'الإعدادات',row_src:'المصادر',
+ seg_how:'الطريقة',how_pick:'اختر مخرجك',how_more:'الخطوات بالتفصيل',free_s:'أي مخرج، وأي زحمة',
+ l_slides:'{n} خطوات',tool_stop:'مسافة التوقف',tool_lim:'حدود السرعة',road_more:'الشرح المكتوب',story_done:'أحسنت!',
+ sg_quiz:'تدريب',sg_credit:'صور العلامات من صفحة أبو حمزة.',sg_q:'ما هذه العلامة؟',
+ t_chip_q:'20 سؤالاً',t_chip_pass:'النجاح من 16',t_resume:'كمّل الاختبار',t_restart:'ابدأ من جديد',t_notOfficial:'للتدريب فقط، وليس الفحص الرسمي.',
+ set_progress:'تقدّمك',set_about:'صنعه أحمد علوان',
+ watch:'شاهد',tryIt:'جرّب',nextCase:'التالي',replay:'الإعادة',res_ok:'نجحت!',res_retry:'حاول مرة ثانية',free_sub:'اختر ثم ابدأ.',
+ cap_lookLeft:'انظر يسارك.',cap_wait:'سيارة قادمة. انتظر.',cap_waitSig:'تؤشر يمين؟ انتظر حتى تخرج.',cap_goNow:'الطريق فاضي. ادخل.',
+ cap_queue:'تقدّم للخط، ثم انظر يسارك.',cap_overtake:'سيارة سريعة في المسار الأيسر. اتركها تمر.',cap_moveNow:'مرآة، التفاتة، إشارة، ثم انتقل.',
+ cap_cut:'سيارة تقطع أمامك. خفّف.',cap_ped:'مشاة على الممر. قف.',cap_blocked:'سيارة بجانبك. لفّ مرة ثانية.',cap_clearNow:'فاضي الآن: مرآة، التفاتة، ثم اخرج.',
+ cap_intro:'هدفك المخرج {n}: {dir}.',cap_laneR:'المسار الأيمن.',cap_laneL:'المسار الأيسر، وانتقل له مبكراً.',cap_sigR:'إشارة يمين.',cap_sigN:'بدون إشارة.',cap_sigL:'إشارة يسار.',
+ cap_inside:'سرعة ثابتة، وابقَ في مسارك.',cap_exitSig:'الآن إشارة يمين.',cap_check:'مرآة اليمين والتفاتة.',cap_blind:'سيارة في النقطة العمياء. دعها تمر.',cap_exit:'اخرج وأطفئ الإشارة.',cap_done:'أحسنت!',
+ gm_title:'السيارة القادمة',gm_none:'الطريق فاضي',gm_sig:'تؤشر يمين: انتظر',gm_care:'ضيقة',
+ go_good:'دخلت في وقت جيد ({t} ث).',go_clear:'دخلت والطريق فاضي.',go_tight:'الفجوة ضيقة ({t} ث). انتظر 4.5 ث أو أكثر.',go_danger:'خطر! السيارة على بعد {t} ث فقط.',go_unc:'كانت تؤشر ولم تخرج بعد.',go_hes:'فاتتك فجوة آمنة ({t} ث).',
+ drv_tip:'اسحب الشاشة أو اضغط «التفت» لتنظر حولك.'
+});
+Object.assign(OD.T.en,{
+ langBtn:'عربي',back:'Back',more:'More',done:'Done',prev:'Back',
+ h_continue:'Continue',h_start:'Start',h_caseN:'Case {i} of {n}',h_allCases:'All cases',h_allDone:'All cases done. Repeat them any time.',
+ h_test_t:'20-question test',h_test_best:'Best score: {b} out of 20',h_test_new:'Try it now',h_oman:'Good to know in Oman',
+ row_fines:'Fines',row_lic:'Steps to your licence',row_tips:'Tips before the test',row_set:'Settings',row_src:'Sources',
+ seg_how:'How it works',how_pick:'Pick your exit',how_more:'Step-by-step details',free_s:'Any exit, any traffic',
+ l_slides:'{n} steps',tool_stop:'Stopping distance',tool_lim:'Speed limits',road_more:'Written guide',story_done:'Well done!',
+ sg_quiz:'Practice',sg_credit:'Sign images from the Abu Hamza page.',sg_q:'What is this sign?',
+ t_chip_q:'20 questions',t_chip_pass:'Pass mark 16',t_resume:'Continue the test',t_restart:'Start over',t_notOfficial:'For practice only. Not the official test.',
+ set_progress:'Your progress',set_about:'Made by Ahmed Alwan',
+ watch:'Watch',tryIt:'Try',nextCase:'Next',replay:'Replay',res_ok:'Passed!',res_retry:'Try again',free_sub:'Choose, then start.',
+ cap_lookLeft:'Look left.',cap_wait:'Car coming. Wait.',cap_waitSig:'Signalling right? Wait until it leaves.',cap_goNow:'Clear. Go in.',
+ cap_queue:'Move up to the line, then look left.',cap_overtake:'A fast car in the left lane. Let it pass.',cap_moveNow:'Mirror, glance, signal, then move.',
+ cap_cut:'A car is cutting across you. Ease off.',cap_ped:'People on the crossing. Stop.',cap_blocked:'A car beside you. Go round again.',cap_clearNow:'Clear now: mirror, glance, then leave.',
+ cap_intro:'Your exit is {n}: {dir}.',cap_laneR:'Right lane.',cap_laneL:'Left lane. Move over early.',cap_sigR:'Right indicator.',cap_sigN:'No indicator.',cap_sigL:'Left indicator.',
+ cap_inside:'Steady speed. Stay in your lane.',cap_exitSig:'Right indicator now.',cap_check:'Right mirror and a glance.',cap_blind:'A car in your blind spot. Let it pass.',cap_exit:'Leave and cancel the indicator.',cap_done:'Well done!',
+ gm_title:'Car coming',gm_none:'Road is clear',gm_sig:'Signalling right: wait',gm_care:'Tight',
+ go_good:'Good timing ({t} s).',go_clear:'You went in on a clear road.',go_tight:'Tight gap ({t} s). Wait for 4.5 s or more.',go_danger:'Danger! The car was only {t} s away.',go_unc:'It was signalling but had not left yet.',go_hes:'You missed a safe gap ({t} s).',
+ drv_tip:'Drag the screen or hold Look to turn your head.'
+});
+/* story lessons: each step is one animation and one short line */
+OD.C.lessons=[
+ {id:'center',th:['ctr','103 103 180 135'],t:{ar:'منتصف المسار',en:'Stay centred'},slides:[
+  {sc:'ctr',c:{ar:'ابقَ في منتصف مسارك',en:'Stay in the middle of your lane'}},
+  {sc:'drift',c:{ar:'لا تقترب من الحافة اليمنى',en:"Don't drift towards the right edge"}},
+  {sc:'far',c:{ar:'انظر بعيداً، لا إلى مقدمة السيارة',en:'Look far ahead, not at the bonnet'}},
+  {sc:'hands',c:{ar:'يداك عند 9 و3، وحركات صغيرة',en:'Hands at 9 and 3, small movements'}}]},
+ {id:'ref',th:['ref5',''],t:{ar:'النقاط المرجعية',en:'Reference points'},slides:[
+  {sc:'ref1',c:{ar:'في موقف فارغ، ضع حبلاً على الأرض',en:'In an empty car park, lay a rope on the ground'}},
+  {sc:'ref2',c:{ar:'قف وعجلاتك اليمنى فوق الحبل',en:'Stop with your right wheels on the rope'}},
+  {sc:'ref3',c:{ar:'من مقعدك: أين يلتقي الحبل بالكبوت؟ هذه نقطتك',en:'From your seat: where does the rope meet the bonnet? That is your point'}},
+  {sc:'ref4',c:{ar:'كرّرها للعجلات اليسرى',en:'Do the same for the left wheels'}},
+  {sc:'ref5',c:{ar:'في الشارع: اجعل خطوط المسار خارج النقطتين قليلاً',en:'On the road: keep the lane lines just outside the two points'}}]},
+ {id:'which',th:['overtake','70 80 180 135'],t:{ar:'أي مسار؟',en:'Which lane?'},slides:[
+  {sc:'keepR',c:{ar:'الزم المسار الأيمن',en:'Keep to the right lane'}},
+  {sc:'overtake',c:{ar:'المسار الأيسر للتجاوز',en:'The left lane is for overtaking'}},
+  {sc:'flash',c:{ar:'سيارة تومض خلفك؟ ارجع لليمين عندما يكون آمناً',en:'A car flashing behind you? Move back right when it is safe'}},
+  {img:'mOneWay',c:{ar:'اتبع أسهم الأرض، واختر مسارك مبكراً',en:'Follow the painted arrows and pick your lane early'}}]},
+ {id:'change',th:['lc4','70 83 180 135'],t:{ar:'تغيير المسار',en:'Changing lanes'},slides:[
+  {sc:'lc1',c:{ar:'المرآة الداخلية، ثم الجانبية',en:'Inside mirror, then the side mirror'}},
+  {sc:'lc2',c:{ar:'التفاتة سريعة للنقطة العمياء',en:'A quick glance at the blind spot'}},
+  {sc:'lc3',c:{ar:'شغّل الإشارة مبكراً',en:'Signal early'}},
+  {sc:'lc4',c:{ar:'انتقل بهدوء وبنفس السرعة',en:'Move over smoothly at the same speed'}},
+  {sc:'lc5',c:{ar:'أطفئ الإشارة',en:'Cancel the signal'}}]},
+ {id:'gap',th:['gap2','20 30 280 210'],t:{ar:'مسافة الأمان',en:'Safe gap'},slides:[
+  {sc:'gap2',c:{ar:'اترك ثانيتين بينك وبين السيارة التي أمامك',en:'Leave two seconds to the car in front'}},
+  {sc:'gap4',c:{ar:'الطريق مبلول؟ اترك أربع ثوانٍ',en:'Wet road? Leave four seconds'}},
+  {sc:'tyres',c:{ar:'في الزحام: يجب أن ترى إطاراتها الخلفية',en:'In a queue: you should see its rear tyres'}}]}
+];
+/* one-line versions of each case: s = before you start, r = the rule to remember */
+const SHORT={
+ empty:{s:{ar:'الطريق فاضي: هدّئ، انظر، وادخل.',en:'Clear road: slow down, look, go.'},r:{ar:'أفسح الطريق تعني هدّئ وانظر. لا تقف إذا كان الطريق فاضياً.',en:"Give way means slow down and look. Don't stop if it is clear."}},
+ carLeft:{s:{ar:'سيارة من يسارك: انتظرها تمر.',en:'A car from your left: let it pass.'},r:{ar:'أقل من 4 إلى 5 ثوانٍ؟ انتظر. ثم انظر يسارك مرة ثانية.',en:'Less than 4 to 5 seconds away? Wait. Then look left again.'}},
+ inner:{s:{ar:'سيارة في المسار الداخلي: انتظر أيضاً.',en:'A car in the inner lane: wait for it too.'},r:{ar:'ادخل فقط والمساران فاضيان.',en:'Go only when both lanes are clear.'}},
+ exitBefore:{s:{ar:'تؤشر يمين؟ انتظر حتى تخرج فعلاً.',en:'Signalling right? Wait until it really leaves.'},r:{ar:'صدّق العجلات، لا الإشارة.',en:'Trust the wheels, not the indicator.'}},
+ wrongSig:{s:{ar:'تؤشر ولا تخرج. لا تعتمد على الإشارة.',en:"It signals but stays on. Don't rely on the indicator."},r:{ar:'الإشارة نية وليست وعداً.',en:'An indicator is a plan, not a promise.'}},
+ queue:{s:{ar:'لا تلحق السيارة التي أمامك.',en:"Don't follow the car in front."},r:{ar:'تقدّم للخط، ثم انظر يسارك من جديد.',en:'Move up to the line, then look left again.'}},
+ truck:{s:{ar:'باص طويل: انتظر حتى يعبر آخره.',en:'A long bus: wait for its tail to pass.'},r:{ar:'المركبة الطويلة تأخذ مساحة أكبر. لا تدخل بجانبها.',en:"Long vehicles take more room. Don't go in beside one."}},
+ laneChange:{s:{ar:'سيارة خلفك في المسار الأيسر: اتركها تمر.',en:'A car behind you in the left lane: let it pass.'},r:{ar:'مرآة، التفاتة، إشارة، ثم انتقل مبكراً.',en:'Mirror, glance, signal, then move early.'}},
+ blind:{s:{ar:'قبل الخروج: مرآة اليمين والتفاتة.',en:'Before you leave: right mirror and a glance.'},r:{ar:'سيارة بجانبك؟ دعها تمر، ثم اخرج خلفها.',en:'A car beside you? Let it pass, then leave behind it.'}},
+ cutAcross:{s:{ar:'سيارة قد تقطع أمامك لتخرج.',en:'A car may cut across you to leave.'},r:{ar:'خفّف واترك لها مجالاً.',en:'Ease off and give it room.'}},
+ ped:{s:{ar:'مشاة على الممر: قف.',en:'People on the crossing: stop.'},r:{ar:'الأولوية للمشاة على الممر.',en:'People on the crossing go first.'}},
+ missed:{s:{ar:'لا تقدر تخرج؟ لفّ مرة ثانية.',en:"Can't get out? Go round again."},r:{ar:'لفة ثانية أفضل من حادث.',en:'One more lap beats a crash.'}}
+};
+for(const id in SHORT)if(OD.C.cases[id])Object.assign(OD.C.cases[id],SHORT[id]);
+})();
