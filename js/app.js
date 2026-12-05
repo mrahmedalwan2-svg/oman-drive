@@ -20,14 +20,15 @@ const IC={
 
 /* ---------- saved progress (this device only) ---------- */
 const KEY='od.v1';
-const Store={d:{round:{},watched:{},signs:{},test:{best:0},theme:'auto'},
+const Store={d:{round:{},watched:{},signs:{},cases:{},test:{best:0},theme:'auto'},
  load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)Object.assign(this.d,x)}catch(e){}},
  save(){try{localStorage.setItem(KEY,JSON.stringify(this.d))}catch(e){}},
  round(r,score,pass){const o=this.d.round[r]||{best:0,pass:false};o.best=Math.max(o.best,score);o.pass=o.pass||pass;this.d.round[r]=o;this.save();renderProgress()},
  roundWatched(r){this.d.watched[r]=1;this.save()},
+ caseResult(id,mode,pass){const c=this.d.cases||(this.d.cases={}),o=c[id]||{};if(mode==='learn')o.watched=1;else{o.tries=(o.tries||0)+1;if(pass)o.pass=1}c[id]=o;this.save();renderProgress()},
  sign(id,ok){const b=this.d.signs[id]||0;this.d.signs[id]=ok?Math.min(5,b+1):0;this.save()},
  learned(){return Object.values(this.d.signs).filter(b=>b>=3).length},
- reset(){this.d.round={};this.d.watched={};this.d.signs={};this.d.test={best:0};this.save()}};
+ reset(){this.d.round={};this.d.watched={};this.d.signs={};this.d.cases={};this.d.test={best:0};this.save()}};
 Store.load();OD.Store=Store;
 
 /* ---------- small helpers ---------- */
@@ -35,12 +36,12 @@ function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('sh
 function copyText(txt,done){const ok=()=>toast(done);if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(ok,fallback);else fallback();
  function fallback(){const i=document.createElement('textarea');i.value=txt;i.setAttribute('readonly','');i.style.position='fixed';i.style.opacity='0';document.body.appendChild(i);i.select();try{document.execCommand('copy');ok()}catch(e){}i.remove()}}
 function src(ids){if(!ids||!ids.length)return '';return `<span class="src">${t('src')}: ${ids.map(id=>{const s=OD.C.src[id];return `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(L(s))}</a>`}).join(OD.lang==='ar'?'، ':', ')}</span>`}
-const sign=(id,label)=>OD.signSvg(id,label==null?OD.signName(id):label);
+const sign=(id,label)=>OD.signImg(id,label==null?OD.signName(id):label,OD.SIGNS[id]&&OD.SIGNS[id].w?'wide':'');
 const nSigns=()=>OD.SIGN_IDS.length;
 
 /* ---------- static words ---------- */
 function applyStatic(){
- const bs=$('.brand svg');if(bs&&!bs.classList.contains('sv'))bs.outerHTML=OD.signSvg('rbman','');
+ const bs=$('.brand svg');if(bs)bs.outerHTML=OD.signImg('rbman','');
  document.documentElement.lang=OD.lang;document.documentElement.dir=OD.lang==='ar'?'rtl':'ltr';
  document.title=OD.lang==='ar'?'سياقة عُمان: دليل السياقة والدوار والعلامات':'Oman Drive: roundabouts, lanes and signs';
  $$('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
@@ -60,7 +61,7 @@ function coachCard(){
 }
 
 /* ---------- home ---------- */
-const OMAN_ICON={car:'<svg viewBox="0 0 100 100" class="sv"><defs><pattern id="lcs" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fbfbf8"/><rect width="5" height="10" fill="#a31f34"/></pattern></defs><rect x="40" y="18" width="20" height="9" rx="2" fill="#fff" stroke="#a31f34" stroke-width="2"/><path d="M14 64 V54 L24 38 H74 L86 54 V64 Z" fill="url(#lcs)" stroke="#6e1422" stroke-width="2"/><path d="M28 41 H48 V53 H21 Z M52 41 H71 L80 53 H52 Z" fill="#1d2833"/><circle cx="30" cy="66" r="8" fill="#15181b"/><circle cx="70" cy="66" r="8" fill="#15181b"/></svg>',
+const OMAN_ICON={phone:'<svg viewBox="0 0 100 100" class="sv"><rect x="32" y="12" width="36" height="70" rx="7" fill="#2b2f35"/><rect x="37" y="21" width="26" height="48" rx="2" fill="#8fb9dc"/><circle cx="72" cy="74" r="17" fill="#c62a35"/><path d="M64 66l16 16m0-16L64 82" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',danger:'<svg viewBox="0 0 100 100" class="sv"><rect x="10" y="10" width="80" height="80" rx="18" fill="#2b2f35"/><path d="M50 24 78 72H22z" fill="none" stroke="#ff4b55" stroke-width="7" stroke-linejoin="round"/><path d="M50 43 61 62H39z" fill="none" stroke="#ff4b55" stroke-width="5" stroke-linejoin="round"/></svg>',belt:'<svg viewBox="0 0 100 100" class="sv"><circle cx="50" cy="21" r="11" fill="#2b2f35"/><path d="M28 88V52a22 22 0 0 1 44 0v36z" fill="#2b2f35"/><path d="M33 40 67 84" stroke="#f2b705" stroke-width="9" stroke-linecap="round"/></svg>',sos:'<svg viewBox="0 0 100 100" class="sv"><rect x="6" y="24" width="88" height="52" rx="14" fill="#c62a35"/><text x="50" y="61" text-anchor="middle" font-family="Alexandria,Arial,sans-serif" font-weight="800" font-size="29" fill="#fff">9999</text></svg>',car:'<svg viewBox="0 0 100 100" class="sv"><defs><pattern id="lcs" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fbfbf8"/><rect width="5" height="10" fill="#a31f34"/></pattern></defs><rect x="40" y="18" width="20" height="9" rx="2" fill="#fff" stroke="#a31f34" stroke-width="2"/><path d="M14 64 V54 L24 38 H74 L86 54 V64 Z" fill="url(#lcs)" stroke="#6e1422" stroke-width="2"/><path d="M28 41 H48 V53 H21 Z M52 41 H71 L80 53 H52 Z" fill="#1d2833"/><circle cx="30" cy="66" r="8" fill="#15181b"/><circle cx="70" cy="66" r="8" fill="#15181b"/></svg>',
  phone:'<svg viewBox="0 0 100 100" class="sv"><circle cx="50" cy="50" r="42" fill="#fff" stroke="#d7262b" stroke-width="10"/><rect x="36" y="24" width="28" height="52" rx="5" fill="#111"/><rect x="40" y="30" width="20" height="36" fill="#8fb6e6"/><line x1="23" y1="23" x2="77" y2="77" stroke="#d7262b" stroke-width="8"/></svg>',
  belt:'<svg viewBox="0 0 100 100" class="sv"><rect x="6" y="6" width="88" height="88" rx="10" fill="#1f4fa3"/><circle cx="50" cy="24" r="8" fill="#fff"/><path d="M36 86 V48 Q36 36 50 36 Q64 36 64 48 V86 Z" fill="#fff"/><path d="M60 36 L38 80" stroke="#f2b705" stroke-width="7" stroke-linecap="round"/></svg>',
  sos:'<svg viewBox="0 0 100 100" class="sv"><rect x="6" y="6" width="88" height="88" rx="10" fill="#d7262b"/><text x="50" y="62" text-anchor="middle" fill="#fff" font-size="30" font-weight="800" font-family="Alexandria,Arial,sans-serif">9999</text></svg>'};
@@ -69,7 +70,7 @@ function renderHome(){
  $('#v-home').innerHTML=`<div class="wrap">${coachCard()}
  <section class="intro"><h1>${t('homeTitle')}</h1><p>${t('homeSub',{n})}</p></section>
  <h2 class="h2">${t('startHere')}</h2>
- <div class="tiles">${tile('#round',sign('rbman',''),'tile_round_t','tile_round_s')}${tile('#road',sign('mArSR',''),'tile_road_t','tile_road_s')}${tile('#signs',sign('give',''),'tile_signs_t','tile_signs_s')}${tile('#test',sign('lGreen',''),'tile_test_t','tile_test_s')}</div>
+ <div class="tiles">${tile('#round',sign('rbman',''),'tile_round_t','tile_round_s')}${tile('#road',sign('mOneWay',''),'tile_road_t','tile_road_s')}${tile('#signs',sign('give',''),'tile_signs_t','tile_signs_s')}${tile('#test',sign('lGreen',''),'tile_test_t','tile_test_s')}</div>
  <section class="card prog" id="prog"></section>
  <section class="block"><h2 class="h2">${t('oman_title')}</h2><p class="lead">${t('oman_sub')}</p>
  <div class="oman">${OD.C.oman.map(o=>`<article class="om"><span class="om-ic">${OMAN_ICON[o.i]||sign(o.i,'')}</span><div><h3>${L(o.h)}</h3><p>${L(o.p)}</p>${src(o.src)}</div></article>`).join('')}</div></section>
@@ -83,9 +84,9 @@ function renderHome(){
  renderProgress();renderAppCard();
 }
 function renderProgress(){
- const el=$('#prog');if(!el)return;const passed=Object.values(Store.d.round).filter(o=>o.pass).length,learned=Store.learned(),best=Store.d.test.best||0;
+ const el=$('#prog');if(!el)return;const passed=Object.values(Store.d.cases||{}).filter(o=>o.pass).length,nCases=OD.Sim&&OD.Sim.cases?OD.Sim.cases.length:12,learned=Store.learned(),best=Store.d.test.best||0;
  el.innerHTML=`<h2 class="h2">${t('prog_title')}</h2><div class="stats">
- <div class="stat"><b>${passed}<small>/4</small></b><span>${t('prog_round')}</span></div>
+ <div class="stat"><b>${passed}<small>/${nCases}</small></b><span>${t('prog_cases')}</span></div>
  <div class="stat"><b>${learned}<small>/${nSigns()}</small></b><span>${t('prog_signs')}</span></div>
  <div class="stat"><b>${best}<small>/20</small></b><span>${t('prog_test')}</span></div></div>
  <p class="note">${t('prog_local')} <button type="button" class="linkbtn" id="resetBtn">${t('resetProg')}</button></p>`;
@@ -126,7 +127,7 @@ function renderRoundText(){
  <div class="planbox"><figure>${planSvg()}<figcaption>${t('plan_cap')}</figcaption></figure>
  <div class="routes">${R.routes.map((r,i)=>`<article class="rt" style="--rc:${RCOL[i]}"><h3><span class="dot">${r.n}</span>${L(r.name)}</h3><dl><dt>${t('col_lane')}</dt><dd>${L(r.lane)}</dd><dt>${t('col_in')}</dt><dd>${L(r.inn)}</dd><dt>${t('col_out')}</dt><dd>${L(r.out)}</dd></dl></article>`).join('')}</div></div></section>
  <section class="card"><h2 class="h2">${t('steps_title')}</h2><ol class="steps">${R.steps.map(s=>`<li><p>${L(s)}</p></li>`).join('')}</ol>${src(['jp','lnk'])}</section>
- <section class="note-card warn"><span class="nc-ic">${sign('danger','')}</span><div><h3>${L(R.warn.h)}</h3><p>${L(R.warn.p)}</p>${src(R.warn.src)}</div></section>
+ <section class="note-card warn"><span class="nc-ic">${sign('rbwarn','')}</span><div><h3>${L(R.warn.h)}</h3><p>${L(R.warn.p)}</p>${src(R.warn.src)}</div></section>
  <section class="note-card"><span class="nc-ic">${sign('rbman','')}</span><div><h3>${L(R.miss.h)}</h3><p>${L(R.miss.p)}</p>${src(R.miss.src)}</div></section>`;
 }
 
@@ -169,7 +170,7 @@ function groupDesc(g){const r=OD.SIGN_GROUPS.find(x=>x[0]===g);return r?(OD.lang
 function idsOf(g){return OD.SIGN_IDS.filter(id=>g==='all'||OD.SIGNS[id].g===g)}
 function renderSigns(){
  const n=nSigns(),chips=(cur,attr)=>`<div class="chips" role="group">${[['all',t('sg_all')]].concat(OD.SIGN_GROUPS.map(g=>[g[0],OD.lang==='ar'?g[1]:g[3]])).map(([g,lab])=>`<button type="button" ${attr}="${g}" aria-pressed="${cur===g}">${lab} <small>${idsOf(g).length}</small></button>`).join('')}</div>`;
- $('#v-signs').innerHTML=`<div class="wrap"><h1>${t('signs_title')}</h1><p class="lead">${t('signs_sub',{n})} ${src(['ab'])}</p>
+ $('#v-signs').innerHTML=`<div class="wrap"><h1>${t('signs_title')}</h1><p class="lead">${t('signs_sub',{n})}</p><p class="note sg-src">${t('sg_src')} <a href="${OD.SIGN_SOURCE.url}" target="_blank" rel="noopener">${t('sg_srcLink')}</a></p>
  <div class="seg big" role="group"><button type="button" data-sgtab="browse" aria-pressed="${SG.tab==='browse'}">${t('sg_browse')}</button><button type="button" data-sgtab="quiz" aria-pressed="${SG.tab==='quiz'}">${t('sg_quiz')}</button></div>
  <div id="sgBrowse" ${SG.tab!=='browse'?'hidden':''}><input type="search" id="sgSearch" placeholder="${t('sg_search')}" value="${esc(SG.q)}" autocomplete="off">${chips(SG.group,'data-sgg')}<p class="note" id="sgLearned"></p><div id="sgGrid"></div></div>
  <div id="sgQuiz" ${SG.tab!=='quiz'?'hidden':''}><p class="note">${t('sg_from')}</p>${chips(SG.quizGroup,'data-sgq')}<div class="card quiz" id="sgCard"></div></div></div>`;
@@ -272,7 +273,7 @@ function route(){
  let v=(location.hash||'#home').slice(1);if(!VIEWS.includes(v))v='home';
  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
  $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='round'&&OD.Sim&&window.THREE){if(!simMounted){simMounted=true;OD.Sim.mount($('#simRoot'))}OD.Sim.resume()}else if(OD.Sim)OD.Sim.pause();
+ if(v==='round'&&OD.Sim){if(!simMounted){simMounted=true;OD.Sim.mount($('#simRoot'))}OD.Sim.resume()}else if(OD.Sim){OD.Sim.close&&OD.Sim.close(false);OD.Sim.pause()}
  window.scrollTo(0,0);
 }
 document.addEventListener('visibilitychange',()=>{if(!OD.Sim)return;if(document.hidden)OD.Sim.pause();else if(location.hash==='#round')OD.Sim.resume()});
