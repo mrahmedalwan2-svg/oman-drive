@@ -78,6 +78,9 @@ const waLink=()=>`https://wa.me/${OD.COACH.wa}?text=${encodeURIComponent(t('waTe
 const sheet=$('#sheet');
 function openSheet(html){$('.sh-body',sheet).innerHTML=html;$('.sh-close',sheet).textContent=t('sg_close');sheet.style.transform='';
  if(sheet.showModal){if(!sheet.open)sheet.showModal()}else sheet.setAttribute('open','');requestAnimationFrame(()=>sheet.classList.add('open'))}
+/* language picker: each language written in its own script */
+const GLOBE='<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/>';
+function openLang(){openSheet(`<h2>${t('language')}</h2><div class="lopts">${OD.LANGS.map(([k,n])=>`<button type="button" class="lopt" data-lang="${k}" lang="${k}" aria-pressed="${k===OD.lang}"><span>${n}</span>${k===OD.lang?I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'):''}</button>`).join('')}</div>`)}
 function closeSheet(){if(!sheet.hasAttribute('open'))return;sheet.classList.remove('open');sheet.style.transform='';setTimeout(()=>{if(sheet.close)sheet.close();else sheet.removeAttribute('open')},RM?0:240)}
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
 sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
@@ -89,7 +92,8 @@ sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
 /* ---------- static words ---------- */
 function applyStatic(){
  document.documentElement.lang=OD.lang;document.documentElement.dir=OD.lang==='ar'?'rtl':'ltr';
- document.title=OD.lang==='ar'?'سياقة عُمان: دليل السياقة والدوار والعلامات':'Oman Drive: roundabouts, lanes and signs';
+ document.title=t('docTitle');
+ const lb=$('.langbtn');if(lb)lb.innerHTML=I(GLOBE)+`<span lang="${OD.lang}">${OD.LANGS.find(x=>x[0]===OD.lang)[2]}</span>`;
  $$('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
  $$('[data-ta]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.ta))});
 }
@@ -182,7 +186,7 @@ function renderRoad(){
 let ST=null,voiceOn=false;try{voiceOn=localStorage.getItem('od.voice')==='1'}catch(e){}
 const canSpeak='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
 function hush(){if(canSpeak)try{speechSynthesis.cancel()}catch(e){}}
-function speak(txt){if(!voiceOn||!canSpeak||!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=OD.lang==='ar'?'ar-SA':'en-GB';u.rate=OD.lang==='ar'?0.95:1;const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(OD.lang));if(vs.length)u.voice=vs[0];speechSynthesis.speak(u)}catch(e){}}
+function speak(txt){if(!voiceOn||!canSpeak||!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang={ar:'ar-SA',en:'en-GB',hi:'hi-IN'}[OD.lang];u.rate=OD.lang==='en'?1:0.95;const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(OD.lang));if(vs.length)u.voice=vs[0];speechSynthesis.speak(u)}catch(e){}}
 function openStory(id){const l=OD.C.lessons.find(x=>x.id===id);if(!ST||ST.l!==l)ST={l,i:0};renderStory()}
 function renderStory(){
  const f=$('#focus'),l=ST.l,n=l.slides.length,s=l.slides[ST.i],last=ST.i===n-1;
@@ -219,11 +223,12 @@ function guideHtml(){const R=OD.C.road,li=a=>a.map(x=>`<li>${L(x)}${src(x.src)}<
 
 /* ---------- signs ---------- */
 const SG={tab:'browse',group:'all',q:'',quizGroup:'all',cur:null,opts:null,ans:null,streak:0};
-function groupName(g){const r=OD.SIGN_GROUPS.find(x=>x[0]===g);return r?(OD.lang==='ar'?r[1]:r[3]):g}
-function groupDesc(g){const r=OD.SIGN_GROUPS.find(x=>x[0]===g);return r?(OD.lang==='ar'?r[2]:r[4]):''}
+const gIdx=(r,k)=>OD.lang==='ar'?r[k]:OD.lang==='hi'&&r[k+4]?r[k+4]:r[k+2];
+function groupName(g){const r=OD.SIGN_GROUPS.find(x=>x[0]===g);return r?gIdx(r,1):g}
+function groupDesc(g){const r=OD.SIGN_GROUPS.find(x=>x[0]===g);return r?gIdx(r,2):''}
 function idsOf(g){return OD.SIGN_IDS.filter(id=>g==='all'||OD.SIGNS[id].g===g)}
 function renderSigns(){
- const chips=(cur,attr)=>`<div class="chips" role="group">${[['all',t('sg_all')]].concat(OD.SIGN_GROUPS.map(g=>[g[0],OD.lang==='ar'?g[1]:g[3]])).map(([g,lab])=>`<button type="button" ${attr}="${g}" aria-pressed="${cur===g}">${lab}<small>${idsOf(g).length}</small></button>`).join('')}</div>`;
+ const chips=(cur,attr)=>`<div class="chips" role="group">${[['all',t('sg_all')]].concat(OD.SIGN_GROUPS.map(g=>[g[0],gIdx(g,1)])).map(([g,lab])=>`<button type="button" ${attr}="${g}" aria-pressed="${cur===g}">${lab}<small>${idsOf(g).length}</small></button>`).join('')}</div>`;
  $('#v-signs').innerHTML=`<div class="wrap"><header class="scr-h"><h1>${t('signs_title')}</h1>${seg('sgtab',[['browse',t('sg_browse')],['quiz',t('sg_quiz')]],SG.tab)}</header>
  <div id="sgBrowse"${SG.tab!=='browse'?' hidden':''}><label class="search">${IC.search}<input type="search" id="sgSearch" placeholder="${esc(t('sg_search'))}" aria-label="${esc(t('sg_search'))}" value="${esc(SG.q)}" autocomplete="off" enterkeyhint="search"></label>${chips(SG.group,'data-sgg')}<div id="sgGrid"></div>
  <p class="foot">${t('sg_credit')} <a href="${OD.SIGN_SOURCE.url}" target="_blank" rel="noopener">${t('sg_srcLink')}</a></p></div>
@@ -233,12 +238,12 @@ function renderSigns(){
 function renderGrid(){
  const el=$('#sgGrid');if(!el)return;const q=SG.q.trim().toLowerCase();let html='';
  for(const g of OD.SIGN_GROUPS.map(x=>x[0])){if(SG.group!=='all'&&SG.group!==g)continue;
-  const ids=idsOf(g).filter(id=>{if(!q)return true;const s=OD.SIGNS[id];return (s.ar+' '+s.en+' '+s.d+' '+s.de).toLowerCase().includes(q)});if(!ids.length)continue;
+  const ids=idsOf(g).filter(id=>{if(!q)return true;const s=OD.SIGNS[id];return (s.ar+' '+s.en+' '+s.d+' '+s.de+' '+(s.hi||'')+' '+(s.dh||'')).toLowerCase().includes(q)});if(!ids.length)continue;
   html+=`<section class="sgroup"><h2>${groupName(g)}</h2><p>${groupDesc(g)}</p><div class="sgrid${g==='mark'?' wide':''}">${ids.map(id=>`<button type="button" class="stile${isWide(id)?' w':''}" data-sign="${id}">${sign(id,'')}<span>${esc(OD.signName(id))}</span>${(Store.d.signs[id]||0)>=3?`<i class="lb" title="${esc(t('sg_learnedBadge'))}">${IC.check}</i>`:''}</button>`).join('')}</div></section>`}
  el.innerHTML=html||`<p class="empty">${t('sg_empty')}</p>`;
 }
-function openSign(id){const s=OD.SIGNS[id],other=OD.lang==='ar'?s.en:s.ar;
- openSheet(`<div class="sh-art${isWide(id)?' w':''}">${sign(id)}</div><span class="sh-g">${groupName(s.g)}</span><h2>${esc(OD.signName(id))}</h2><span class="sh-o" lang="${OD.lang==='ar'?'en':'ar'}" dir="auto">${esc(other)}</span><p>${esc(OD.signNote(id))}</p>`)}
+function openSign(id){const s=OD.SIGNS[id],oL=OD.lang==='en'?'ar':'en',other=oL==='en'?s.en:s.ar;
+ openSheet(`<div class="sh-art${isWide(id)?' w':''}">${sign(id)}</div><span class="sh-g">${groupName(s.g)}</span><h2>${esc(OD.signName(id))}</h2><span class="sh-o" lang="${oL}" dir="auto">${esc(other)}</span><p>${esc(OD.signNote(id))}</p>`)}
 function nextSign(){
  const ids=idsOf(SG.quizGroup);let tot=0;const w=ids.map(id=>{const x=Math.max(0.2,6-(Store.d.signs[id]||0)+(id===SG.cur?-5:0));tot+=x;return x});
  let r=Math.random()*tot,pick=ids[0];for(let i=0;i<ids.length;i++){r-=w[i];if(r<=0){pick=ids[i];break}}
@@ -264,7 +269,7 @@ function newTest(){
  TS={qs:shuffle(bank.concat(sgn)),i:0,ok:0,ans:null,miss:[],res:[],done:false};
 }
 function qView(q){
- if(q.k==='q'){const Q=OD.C.quiz[q.i],T=Q[OD.lang]||Q.ar;return {text:T[0],sign:Q.sign||null,opts:q.ord.map(j=>({v:j,lab:T[1][j]})),right:Q.a,expl:T[2],rightLab:T[1][Q.a]}}
+ if(q.k==='q'){const Q=OD.C.quiz[q.i],T=Q[OD.lang]||(OD.lang==='hi'&&Q.en)||Q.ar;return {text:T[0],sign:Q.sign||null,opts:q.ord.map(j=>({v:j,lab:T[1][j]})),right:Q.a,expl:T[2],rightLab:T[1][Q.a]}}
  return {text:t('sg_q'),sign:q.id,opts:q.opts.map(id=>({v:id,lab:OD.signName(id)})),right:q.id,expl:OD.signNote(q.id),rightLab:OD.signName(q.id)};
 }
 function renderTest(){
@@ -345,7 +350,7 @@ let deferredPrompt=null;
 const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function settingsHtml(){
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),th=Store.d.theme||'auto';
- return `<div class="pcard set"><div class="setrow"><span>${t('language')}</span>${seg('lang',[['ar','العربية'],['en','English']],OD.lang)}</div>
+ return `<div class="pcard set"><div class="setrow"><span>${t('language')}</span>${seg('lang',OD.LANGS.map(([k,n])=>[k,`<span lang="${k}">${n}</span>`]),OD.lang)}</div>
  <div class="setrow"><span>${t('theme')}</span>${seg('theme',['auto','light','dark'].map(x=>[x,t('th_'+x)]),th)}</div></div>
  <div class="pcard set"><div class="setrow"><span>${t('app_title')}</span>
  ${standalone()?`<p class="ok-line">${IC.check}${t('installed')}</p>`:`<button type="button" class="btn primary" id="installBtn">${IC.down}<span>${t('install')}</span></button><p class="help" id="installHelp"${deferredPrompt?' hidden':''}>${t(ios?'ios_help':'and_help')}</p>`}
@@ -425,7 +430,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
  if(d.case){e.preventDefault();if(OD.Sim)OD.Sim.open(d.case);return}
  if(d.copy){copyText(d.copy,t('copied'));return}
- if(b.classList.contains('langbtn')){setLang(OD.lang==='ar'?'en':'ar');return}
+ if(b.classList.contains('langbtn')){openLang();return}
+ if(d.lang&&b.classList.contains('lopt')){closeSheet();if(d.lang!==OD.lang)setLang(d.lang);return}
  if(b.hasAttribute('data-back')||b.hasAttribute('data-fc-close')){goBack('#'+cur.tab);return}
  if(b.hasAttribute('data-sheet-close')){closeSheet();return}
  const sg=b.closest('[data-seg]');

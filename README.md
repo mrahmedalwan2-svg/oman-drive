@@ -1,6 +1,6 @@
 # سياقة عُمان | Oman Drive
 
-تطبيق لتعلّم السياقة في عُمان بالصور والحركة، بالعربي والإنجليزي. يشتغل بدون إنترنت بعد أول فتح، وينزل على الجوال مثل أي تطبيق.
+تطبيق لتعلّم السياقة في عُمان بالصور والحركة، بالعربي والإنجليزي والهندي (हिन्दी). يشتغل بدون إنترنت بعد أول فتح، وينزل على الجوال مثل أي تطبيق.
 
 **افتح التطبيق:** https://mrahmedalwan2-svg.github.io/oman-drive/
 
@@ -19,6 +19,8 @@
 - **الاختبار:** 20 سؤالاً عشوائياً عن القواعد والدوار والعلامات، مع مراجعة الأخطاء.
 - **اختبار العلامات الصعب:** 30 علامة، 15 ثانية لكل وحدة، والخيارات متشابهة. تنجح من 27، وبعدها تراجع أخطاءك بالصور.
 
+اللغة: زر الكرة الأرضية فوق يفتح قائمة العربي والإنجليزي والهندي، وتقدر تغيّرها أيضاً من الإعدادات.
+
 التقدّم يُحفظ على جهازك فقط. الوضع الليلي يتبع إعداد الجوال، وتقدر تغيّره من الإعدادات.
 
 ## التثبيت على الجوال
@@ -30,7 +32,7 @@
 
 # Oman Drive
 
-A picture-and-motion app for learner drivers in Oman, in Arabic and English. It works offline after the first visit and installs on a phone like any app.
+A picture-and-motion app for learner drivers in Oman, in Arabic, English and Hindi. It works offline after the first visit and installs on a phone like any app.
 
 **Open the app:** https://mrahmedalwan2-svg.github.io/oman-drive/
 
@@ -43,6 +45,8 @@ A picture-and-motion app for learner drivers in Oman, in Arabic and English. It 
 - **Signs:** 97 real sign images, cut unchanged from the Abu Hamza traffic-signs page and kept in its sections, with search and practice that remembers your progress.
 - **Test:** 20 random questions on rules, the roundabout and signs, with a review of your mistakes.
 - **Hard signs test:** 30 signs, 15 seconds each, with look-alike choices. You pass with 27, then review your mistakes with the pictures.
+
+Language: the globe button at the top opens Arabic, English and Hindi; Settings has the same choice.
 
 Progress is saved on your device only. Dark mode follows the phone setting and can be changed in Settings.
 

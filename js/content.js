@@ -2,7 +2,9 @@
 (function(){
 const OD=window.OD=window.OD||{};
 let saved=null;try{saved=localStorage.getItem('od.lang')}catch(e){}
-OD.lang=saved==='en'?'en':'ar';
+OD.lang=saved==='en'||saved==='hi'?saved:'ar';
+/* [code, own name, short tag on the language button] */
+OD.LANGS=[['ar','العربية','ع'],['en','English','EN'],['hi','हिन्दी','हि']];
 OD.COACH={name:{ar:'جمال الشرجي',en:'Jamal Al Sharji'},tel:'+96899552465',show:'+968 9955 2465',wa:'96899552465'};
 
 OD.T={ar:{
@@ -198,10 +200,11 @@ test_cta:'Ready to practise in the car?',test_cta2:'Book a lesson with Coach Jam
 src:'Source',
 st_lane:'Lane',st_sig:'Indicator',st_gap:'Give way',st_in:'On the roundabout',st_out:'Exit indicator',st_check:'Mirror and glance',st_exit:'Exit',cont:'Continue',stepsLbl:'Steps',exitDir1:'Right'
 }};
-OD.t=(k,v)=>{let s=OD.T[OD.lang][k];if(s==null)s=OD.T.ar[k];if(s==null)return k;if(v)s=s.replace(/\{(\w+)\}/g,(m,x)=>v[x]!=null?v[x]:m);return s};
-OD.L=o=>o==null?'':(typeof o==='string'?o:(o[OD.lang]!=null?o[OD.lang]:o.ar));
-OD.signName=id=>{const s=OD.SIGNS[id];return OD.lang==='en'?s.en:s.ar};
-OD.signNote=id=>{const s=OD.SIGNS[id];return OD.lang==='en'?s.de:s.d};
+/* missing Hindi falls back to English, then Arabic */
+OD.t=(k,v)=>{let s=(OD.T[OD.lang]||{})[k];if(s==null&&OD.lang==='hi')s=OD.T.en[k];if(s==null)s=OD.T.ar[k];if(s==null)return k;if(v)s=s.replace(/\{(\w+)\}/g,(m,x)=>v[x]!=null?v[x]:m);return s};
+OD.L=o=>o==null?'':(typeof o==='string'?o:(o[OD.lang]!=null?o[OD.lang]:(OD.lang==='hi'&&o.en!=null?o.en:o.ar)));
+OD.signName=id=>{const s=OD.SIGNS[id];return OD.lang==='en'?s.en:OD.lang==='hi'?(s.hi||s.en):s.ar};
+OD.signNote=id=>{const s=OD.SIGNS[id];return OD.lang==='en'?s.de:OD.lang==='hi'?(s.dh||s.de):s.d};
 
 /* sources: [id, url, Arabic label, English label] */
 const SRC=[
@@ -569,4 +572,7 @@ Object.assign(OD.T.en,{bx_title:'Barrels test',bx_R:'From the right',bx_L:'From 
  bx_other:'Other side',bx_early:'You turned a little early',bx_late:'You turned a little late',
  now_turnR:'Now: stop and turn fully right',now_turnL:'Now: stop and turn fully left',now_straight:'Now: straighten the wheel',now_stop:'Stop here',now_close:'Careful: barrel close!',now_corrL:'Steer a little to the left',now_corrR:'Steer a little to the right',
  bx_card_s:'Right and left sides, like the ROP test'});
+/* ---------- v5 ---------- */
+Object.assign(OD.T.ar,{docTitle:'سياقة عُمان: دليل السياقة والدوار والعلامات'});
+Object.assign(OD.T.en,{docTitle:'Oman Drive: roundabouts, lanes and signs'});
 })();

@@ -489,15 +489,15 @@ img.sv{display:block;object-fit:contain;-webkit-user-drag:none;-webkit-touch-cal
 .sim-toast{position:absolute;left:50%;top:64px;transform:translate(-50%,-8px);width:max-content;max-width:88%;background:#D7263D;color:#fff;border-radius:14px;padding:10px 14px;font:700 15px/1.45 var(--fd);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center;z-index:2}
 .sim-toast.ok{background:#0C8340}.sim-toast.info{background:rgba(16,21,27,.92)}.sim-toast.show{opacity:1;transform:translate(-50%,0)}
 .dv-stage.shake{animation:shake .35s}
-.dv-sheet{flex:none;display:flex;flex-direction:column;gap:9px;max-height:52%;max-height:max(52%,min(64%,340px));padding:12px 14px;padding-bottom:max(12px,var(--sab));background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.25);overflow:hidden}
+.dv-sheet{flex:none;display:flex;flex-direction:column;gap:9px;max-height:52%;max-height:max(52%,min(70%,420px));padding:12px 14px;padding-bottom:max(12px,var(--sab));background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.25);overflow:hidden}
 .sim-steps{display:flex;align-items:center;gap:5px;list-style:none;padding:0;margin:0;min-height:22px}
 .sim-steps:empty,.s-res .sim-steps,.s-brief .sim-steps{display:none}
 .sim-steps li{flex:none;width:9px;height:9px;border-radius:50%;background:var(--fill)}
 .sim-steps li.done{background:var(--ok)}
 .sim-steps li.now{width:auto;height:auto;padding:5px 10px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 12px/1.1 var(--fd);white-space:nowrap}
 .sim-steps li.now b{font-weight:800;opacity:.75;margin-inline-end:3px}
-.sim-cap{font:600 16.5px/1.55 var(--fd);min-height:1.55em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
-.s-brief .sim-cap,.s-res .sim-cap{display:block;overflow-y:auto;max-height:34vh}
+.sim-cap{font:600 16.5px/1.55 var(--fd);min-height:1.55em;flex-shrink:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.s-brief .sim-cap,.s-res .sim-cap{display:block;overflow-y:auto;max-height:34vh;flex-shrink:1}
 .sim-cap .brief{margin:0;font:700 18px/1.5 var(--fd)}
 .sim-cap .rule{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:var(--blue-t);color:var(--ink);font:600 15px/1.5 var(--fd)}
 .sim-cap .notes{margin:8px 0 0;padding:0;list-style:none;font:500 14px/1.5 var(--fb)}
@@ -547,3 +547,19 @@ img.sv{display:block;object-fit:contain;-webkit-user-drag:none;-webkit-touch-cal
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ---------- v5: Hindi ---------- */
+/* Devanagari comes from the phone itself (Noto Sans Devanagari on Android, Kohinoor on iPhone, Nirmala on Windows);
+   our own fonts stay first so numbers and Latin keep the app's look */
+html[lang=hi]{--fd:Alexandria,"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",system-ui,sans-serif;
+ --fb:"IBM Plex Sans Arabic","Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",system-ui,sans-serif}
+.lopt[lang=hi],.seg span[lang=hi],.langbtn span[lang=hi]{font-family:Alexandria,"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",system-ui,sans-serif}
+/* language button: globe + the language you are in */
+.langbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--ink)}
+.langbtn .i{width:17px;height:17px;flex:none;color:var(--ink2)}
+/* language picker sheet */
+.lopts{display:grid;gap:8px;margin-top:14px;width:100%;align-self:stretch;text-align:start}
+.lopt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 18px;border:0;border-radius:16px;
+ background:var(--fill);color:var(--ink);font:700 19px/1.4 var(--fd);text-align:start}
+.lopt[aria-pressed=true]{background:var(--card);box-shadow:inset 0 0 0 2px var(--blue)}
+.lopt .i{width:24px;height:24px;flex:none;color:var(--blue)}

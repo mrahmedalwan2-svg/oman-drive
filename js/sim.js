@@ -84,7 +84,7 @@ const ui={};let want,look,curLook;
 let RO=null,attT=0,attF=0,attShown=false,attN=0,attSlow=0;const ATT_A0=0.24;
 
 /* ---------- textures ---------- */
-const FONT='Alexandria, "IBM Plex Sans Arabic", Arial, sans-serif';
+const FONT='Alexandria, "IBM Plex Sans Arabic", "Noto Sans Devanagari", "Kohinoor Devanagari", Arial, sans-serif';
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const tx=new THREE.CanvasTexture(c);tx.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());tx.userData={c,draw};return tx}
 function redraw(tx){const c=tx.userData.c,g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);tx.userData.draw(g,c.width,c.height);tx.needsUpdate=true}
 const drawNum=n=>(g,w,h)=>{g.fillStyle='#a31f34';g.beginPath();g.arc(w/2,h/2,w*.44,0,7);g.fill();g.lineWidth=w*.06;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font=`800 ${Math.round(w*.54)}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),w/2,h/2+w*.03)};
@@ -581,7 +581,7 @@ function audio(){if(!S.snd)return null;try{if(!AC)AC=new (window.AudioContext||w
 function tick(){const a=AC&&S.snd?AC:null;if(!a||a.state!=='running')return;const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=1500;g.gain.setValueAtTime(0.035,a.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.03);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+0.04)}
 function beep(){const a=audio();if(!a)return;[0,0.22].forEach(d=>{const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.value=430;g.gain.setValueAtTime(0.0001,a.currentTime+d);g.gain.linearRampToValueAtTime(0.05,a.currentTime+d+0.02);g.gain.linearRampToValueAtTime(0.0001,a.currentTime+d+0.16);o.connect(g);g.connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+0.2)})}
 function brakeFx(){beep();try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}if(ui.stage){ui.stage.classList.remove('shake');void ui.stage.offsetWidth;ui.stage.classList.add('shake')}}
-function speak(txt){if(S.snd<2||!txt||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/[✓✗]/g,''));u.lang=OD.lang==='ar'?'ar-SA':'en-GB';u.rate=OD.lang==='ar'?0.95:1.02;const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(OD.lang));if(vs.length)u.voice=vs[0];speechSynthesis.speak(u)}catch(e){}}
+function speak(txt){if(S.snd<2||!txt||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/[✓✗]/g,''));u.lang={ar:'ar-SA',en:'en-GB',hi:'hi-IN'}[OD.lang];u.rate=OD.lang==='en'?1.02:0.95;const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(OD.lang));if(vs.length)u.voice=vs[0];speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- camera ---------- */
 function updCam(dtR){
