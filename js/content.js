@@ -524,4 +524,49 @@ const SHORT={
  missed:{s:{ar:'لا تقدر تخرج؟ لفّ مرة ثانية.',en:"Can't get out? Go round again."},r:{ar:'لفة ثانية أفضل من حادث.',en:'One more lap beats a crash.'}}
 };
 for(const id in SHORT)if(OD.C.cases[id])Object.assign(OD.C.cases[id],SHORT[id]);
+/* v4: the hard signs test */
+Object.assign(OD.T.ar,{ht_title:'اختبار العلامات الصعب',ht_sub:'{n} علامة، و{s} ثانية لكل سؤال',ht_chip_q:'{n} علامة',ht_chip_t:'{s} ثانية للسؤال',ht_chip_pass:'النجاح من {p}',
+ ht_start:'ابدأ الاختبار الصعب',ht_pick:'أيّ علامة تعني:',ht_late:'انتهى الوقت. الجواب:',ht_pass:'ممتاز! نجحت',ht_fail:'تحتاج {p} للنجاح',ht_score:'{s} من {n} خلال {m}'});
+Object.assign(OD.T.en,{ht_title:'Hard signs test',ht_sub:'{n} signs, {s} seconds each',ht_chip_q:'{n} signs',ht_chip_t:'{s} s per question',ht_chip_pass:'Pass mark {p}',
+ ht_start:'Start the hard test',ht_pick:'Which sign means:',ht_late:"Time's up. The answer:",ht_pass:'You passed!',ht_fail:'You need {p} to pass',ht_score:'{s} of {n} in {m}'});
+/* v4: the barrels test */
+Object.assign(OD.C.src,{
+ ahR:{url:'https://abuhamza.jimdofree.com/%D8%A5%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1-%D8%A7%D9%84%D8%A8%D8%B1%D8%A7%D9%85%D9%8A%D9%84-%D8%AC%D9%87%D8%A9-%D8%A7%D9%84%D9%8A%D9%85%D9%8A%D9%86/',ar:'أبو حمزة: اختبار البراميل من جهة اليمين',en:'Abu Hamza: barrels test, right side'},
+ ahL:{url:'https://abuhamza.jimdofree.com/%D8%A5%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1-%D8%A7%D9%84%D8%A8%D8%B1%D8%A7%D9%85%D9%8A%D9%84-%D8%AC%D9%87%D8%A9-%D8%A7%D9%84%D9%8A%D8%B3%D8%A7%D8%B1/',ar:'أبو حمزة: اختبار البراميل من جهة اليسار',en:'Abu Hamza: barrels test, left side'},
+ exdrum:{url:'https://www.expat.com/en/guide/middle-east/oman/20909-obtaining-driving-license-in-oman--tips-and-suggestions.html',ar:'Expat.com: شكل ساحة البراميل وخطوات الاختبار',en:'Expat.com: the drum test layout and steps'}});
+OD.C.srcOrder.push('ahR','ahL','exdrum');
+Object.assign(OD.T.ar,{bx_title:'تمرين البراميل',bx_R:'من اليمين',bx_L:'من اليسار',bx_vLm:'المرآة اليسرى',bx_vRm:'المرآة اليمنى',bx_vBack:'التفت للخلف',bx_vWin:'نافذتك',
+ bx_hints:'التلميحات',bx_hintsOn:'التلميحات تعمل',bx_hintsOff:'التلميحات متوقفة، مثل الاختبار',bx_lockL:'لفّ المقود لليسار للآخر',bx_lockR:'لفّ المقود لليمين للآخر',bx_wheel:'المقود: اسحب لتلفّ، والمس لتعدّله',bx_rev:'رجوع',
+ bx_R1:'قف بين البرميلين: برميل في كل مرآة، والمقود مستقيم.',bx_R2:'ارجع ببطء حتى يظهر أول برميل على اليمين في النافذة الخلفية الصغيرة.',
+ bx_R3:'قف ولفّ المقود لليمين للآخر، ثم ارجع. راقب البرميل في المرآة اليمنى وهو يقترب من جانب سيارتك.',bx_R4:'عندما تبقى مسافة نصف متر تقريباً بين البرميل وجانب السيارة، عدّل المقود وارجع قليلاً حتى تصل مؤخرة السيارة إلى البرميل.',
+ bx_R5:'لفّ لليمين للآخر مرة ثانية، وارجع حتى ترى براميل اليسار كلها في المرآة اليسرى.',bx_R6:'عدّل المقود، وتأكد أن البراميل على جانبيك لا خلفك، ثم ارجع ببطء حتى تدخل المربع.',
+ bx_L1:'قف بين البرميلين: برميل في كل مرآة، والمقود مستقيم.',bx_L2:'ارجع ببطء حتى يظهر نصف البرميل الثاني في نافذتك، الأمامية اليسرى.',
+ bx_L3:'قف ولفّ المقود لليسار للآخر، ثم ارجع. راقب البرميل في المرآة اليسرى وهو يقترب من جانب سيارتك.',bx_L4:'عندما تبقى مسافة نصف متر تقريباً بين البرميل وجانب السيارة، عدّل المقود وارجع قليلاً حتى تصل مؤخرة السيارة إلى البرميل.',
+ bx_L5:'لفّ لليسار للآخر مرة ثانية، وارجع حتى ترى براميل اليمين كلها في المرآة اليمنى.',bx_L6:'عدّل المقود، وتأكد أن البراميل على جانبيك لا خلفك، ثم ارجع ببطء حتى تدخل المربع.',
+ bx_goal:'ارجع بين البراميل حتى المربع، دون أن تلمس أي برميل.',
+ bx_brief:'تبدأ واقفاً بين برميلين، وترجع للخلف بين صفّين في كل صف 4 براميل، حتى تدخل المربع الأبيض. اضغط مطوّلاً على زر الرجوع لتتحرك.',
+ bx_rule:'في الاختبار: لمس أي برميل رسوب، ولا يُسمح بالتقدّم للأمام لتصحيح الخطأ.',bx_src:'الخطوات من موقع أبو حمزة لتعليم السياقة:',
+ bx_watched:'هذه هي الطريقة',bx_watched_s:'ست خطوات: رجوع، لفّ، تعديل، لفّ، تعديل، رجوع. جرّبها بنفسك الآن.',
+ bx_pass:'نجحت!',bx_pass_s:'دخلت المربع دون أن تلمس أي برميل.',bx_withHints:'جرّب الآن بدون تلميحات، مثل الاختبار.',
+ bx_hit:'لمست برميلاً',bx_hit_s:'في الاختبار هذا رسوب. شاهد الطريقة، وانتبه للخطوة التي حصل فيها الخطأ.',bx_far:'رجعت أبعد من المربع',bx_out:'خرجت من الساحة',bx_fix:'أعد المحاولة، وارجع أبطأ.',
+ bx_other:'الجهة الثانية',bx_early:'لفّيت مبكراً قليلاً',bx_late:'لفّيت متأخراً قليلاً',
+ now_turnR:'الآن: قف ولفّ لليمين للآخر',now_turnL:'الآن: قف ولفّ لليسار للآخر',now_straight:'الآن: عدّل المقود',now_stop:'قف هنا',now_close:'انتبه: البرميل قريب!',now_corrL:'ميّل المقود قليلاً لليسار',now_corrR:'ميّل المقود قليلاً لليمين',
+ bx_card_s:'من اليمين واليسار، مثل اختبار الشرطة'});
+Object.assign(OD.T.en,{bx_title:'Barrels test',bx_R:'From the right',bx_L:'From the left',bx_vLm:'Left mirror',bx_vRm:'Right mirror',bx_vBack:'Look back',bx_vWin:'Your window',
+ bx_hints:'Hints',bx_hintsOn:'Hints on',bx_hintsOff:'Hints off, like the real test',bx_lockL:'Full lock left',bx_lockR:'Full lock right',bx_wheel:'Wheel: drag to turn, tap to straighten',bx_rev:'Reverse',
+ bx_R1:'Stop between the two barrels: one barrel in each mirror, wheel straight.',bx_R2:'Reverse slowly until the first barrel on the right appears in the small rear window.',
+ bx_R3:'Stop, turn the wheel fully right, then reverse. In the right mirror, watch the barrel come closer to the side of your car.',bx_R4:'When about half a metre is left between the barrel and the side of your car, straighten the wheel and reverse a little until the back of the car reaches the barrel.',
+ bx_R5:'Turn fully right again and reverse until you see all the left barrels in the left mirror.',bx_R6:'Straighten the wheel, check the barrels are at your sides, not behind you, then reverse slowly into the box.',
+ bx_L1:'Stop between the two barrels: one barrel in each mirror, wheel straight.',bx_L2:'Reverse slowly until half of the second barrel shows in your window, front left.',
+ bx_L3:'Stop, turn the wheel fully left, then reverse. In the left mirror, watch the barrel come closer to the side of your car.',bx_L4:'When about half a metre is left between the barrel and the side of your car, straighten the wheel and reverse a little until the back of the car reaches the barrel.',
+ bx_L5:'Turn fully left again and reverse until you see all the right barrels in the right mirror.',bx_L6:'Straighten the wheel, check the barrels are at your sides, not behind you, then reverse slowly into the box.',
+ bx_goal:'Reverse between the barrels into the box without touching any.',
+ bx_brief:'You start between two barrels and reverse between two rows of 4 barrels into the white box. Hold the reverse button to move.',
+ bx_rule:'In the test, touching a barrel is a fail, and you cannot drive forward to fix a mistake.',bx_src:'Steps from the Abu Hamza driving school site:',
+ bx_watched:"That's the method",bx_watched_s:'Six steps: reverse, full lock, straighten, full lock, straighten, reverse. Now try it yourself.',
+ bx_pass:'Passed!',bx_pass_s:'You reached the box without touching a barrel.',bx_withHints:'Now try with hints off, like the test.',
+ bx_hit:'You touched a barrel',bx_hit_s:"In the test that's a fail. Watch the method, and check the step where it went wrong.",bx_far:'You went past the box',bx_out:'You left the yard',bx_fix:'Try again, and reverse more slowly.',
+ bx_other:'Other side',bx_early:'You turned a little early',bx_late:'You turned a little late',
+ now_turnR:'Now: stop and turn fully right',now_turnL:'Now: stop and turn fully left',now_straight:'Now: straighten the wheel',now_stop:'Stop here',now_close:'Careful: barrel close!',now_corrL:'Steer a little to the left',now_corrR:'Steer a little to the right',
+ bx_card_s:'Right and left sides, like the ROP test'});
 })();

@@ -43,8 +43,8 @@ const OMAN_ICON={
 
 /* ---------- saved progress (this device only) ---------- */
 const KEY='od.v1';
-const Store={d:{round:{},watched:{},signs:{},cases:{},lessons:{},test:{best:0},theme:'auto'},
- load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)Object.assign(this.d,x)}catch(e){}for(const k of ['round','watched','signs','cases','lessons'])if(!this.d[k])this.d[k]={};if(!this.d.test)this.d.test={best:0}},
+const Store={d:{round:{},watched:{},signs:{},cases:{},lessons:{},test:{best:0},hard:{best:0,pass:0,tries:0},bx:{},theme:'auto'},
+ load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)Object.assign(this.d,x)}catch(e){}for(const k of ['round','watched','signs','cases','lessons'])if(!this.d[k])this.d[k]={};if(!this.d.test)this.d.test={best:0};if(!this.d.hard)this.d.hard={best:0,pass:0,tries:0};if(!this.d.bx)this.d.bx={}},
  save(){try{localStorage.setItem(KEY,JSON.stringify(this.d))}catch(e){}},
  round(r,score,pass){const o=this.d.round[r]||{best:0,pass:false};o.best=Math.max(o.best,score);o.pass=o.pass||pass;this.d.round[r]=o;this.save()},
  roundWatched(r){this.d.watched[r]=1;this.save()},
@@ -52,7 +52,8 @@ const Store={d:{round:{},watched:{},signs:{},cases:{},lessons:{},test:{best:0},t
  sign(id,ok){const b=this.d.signs[id]||0;this.d.signs[id]=ok?Math.min(5,b+1):0;this.save()},
  lesson(id){this.d.lessons[id]=1;this.save()},
  learned(){const S=OD.SIGNS||{},d=this.d.signs;return Object.keys(d).filter(k=>S[k]&&d[k]>=3).length},
- reset(){this.d.round={};this.d.watched={};this.d.signs={};this.d.cases={};this.d.lessons={};this.d.test={best:0};this.save()}};
+ reset(){this.d.round={};this.d.watched={};this.d.signs={};this.d.cases={};this.d.lessons={};this.d.test={best:0};this.d.hard={best:0,pass:0,tries:0};this.d.bx={};this.save()},
+ bx(side,pass,hints){const o=this.d.bx[side]||{tries:0,pass:0,solo:0};o.tries++;if(pass){o.pass=1;if(!hints)o.solo=1}this.d.bx[side]=o;this.save()}};
 Store.load();OD.Store=Store;
 
 /* ---------- small helpers ---------- */
@@ -67,6 +68,8 @@ const CASES=()=>OD.Sim?OD.Sim.cases:[];
 const seg=(name,items,cur)=>`<div class="seg" role="group" data-seg="${name}">${items.map(([v,lab])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${lab}</button>`).join('')}</div>`;
 function dashes(n,filled,cls,seen){let h='';for(let i=0;i<n;i++)h+=`<i${i<filled?' class="on"':i<filled+(seen||0)?' class="half"':''}></i>`;return `<span class="dashes${cls?' '+cls:''}" aria-hidden="true">${h}</span>`}
 function ring(v,max,label,size){const f=max?Math.min(1,v/max):0;return `<span class="ring" style="--sz:${size}px"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="rg-bg"/>${f>0?`<circle cx="50" cy="50" r="42" class="rg-fg" style="--da:${(263.9*f).toFixed(1)}" transform="rotate(-90 50 50)"/>`:''}</svg><b>${label}</b></span>`}
+function bxCard(){const o=Store.d.bx||{},n=['R','L'].filter(k=>(o[k]||{}).pass).length;
+ return `<a class="free bxc" href="#road/barrels"><img src="img/barrels.webp?v=4" alt="" loading="lazy" width="960" height="400">${n?`<span class="cc-st${n===2?' ok':''}">${n===2?IC.check:'1/2'}</span>`:''}<span class="free-tx"><b>${t('bx_title')}</b><span>${t('bx_card_s')}</span></span><span class="free-go">${IC.play}</span></a>`}
 const row=(href,icon,label,color)=>`<a class="row" href="${href}"><span class="row-ic ${color}">${IC[icon]}</span><b>${label}</b>${IC.chev}</a>`;
 function mountScenes(root){if(!OD.Scene)return;for(const el of $$('.scene[data-scene]',root))OD.Scene.mount(el,el.dataset.scene,el.dataset.arg,el.dataset.vb)}
 const waLink=()=>`https://wa.me/${OD.COACH.wa}?text=${encodeURIComponent(t('waText'))}`;
@@ -117,6 +120,7 @@ function renderHome(){
   <a class="tile t-signs" href="#signs"><span class="tile-art">${sign('stop','')}${sign('rbwarn','')}${sign('rbman','')}</span><b>${t('tab_signs')}</b><span class="tile-meta">${Store.learned()}/${nSigns()}</span></a>
   <a class="tile t-road" href="#road"><span class="tile-art scene" data-scene="lc4" data-vb="60 95 200 110"></span><b>${t('tab_road')}</b><span class="tile-meta">${ld}/${LS.length}</span></a>
  </div>
+ ${bxCard()}
  <a class="banner" href="#test">${ring(best,20,best||'?',58)}<span class="bn-tx"><b>${t('h_test_t')}</b><span>${best?t('h_test_best',{b:best}):t('h_test_new')}</span></span><span class="bn-go">${IC.chev}</span></a>
  <section class="sec"><h2 class="sec-h">${t('h_oman')}</h2><div class="hscroll">${OD.C.oman.map((o,i)=>`<button type="button" class="ocard" data-oman="${i}"><span class="oc-art">${OMAN_ICON[o.i]||sign(o.i,'')}</span><b>${L(o.h)}</b></button>`).join('')}</div></section>
  <nav class="rows" aria-label="${esc(t('more'))}">${row('#home/fines','fine',t('row_fines'),'c-red')}${row('#home/licence','lic',t('row_lic'),'c-blue')}${row('#home/tips','tips',t('row_tips'),'c-amber')}${row('#home/settings','set',t('row_set'),'c-ink')}${row('#home/sources','book',t('row_src'),'c-green')}</nav>
@@ -169,7 +173,7 @@ function rulesHtml(){const R=OD.C.round;
 /* ---------- road: animated lessons and tools ---------- */
 function renderRoad(){
  const LS=OD.C.lessons;
- $('#v-road').innerHTML=`<div class="wrap"><header class="scr-h"><h1>${t('tile_road_t')}</h1></header>
+ $('#v-road').innerHTML=`<div class="wrap"><header class="scr-h"><h1>${t('tile_road_t')}</h1></header>${bxCard()}
  <div class="lessons">${LS.map(l=>{const ok=Store.d.lessons[l.id];return `<a class="lesson" href="#road/${l.id}"><span class="ls-art scene" data-scene="${l.th[0]}" data-vb="${l.th[1]}"></span><span class="ls-tx"><b>${esc(L(l.t))}</b><span>${t('l_slides',{n:l.slides.length})}</span></span>${ok?`<span class="ls-ok">${IC.check}</span>`:`<span class="ls-go">${IC.play}</span>`}</a>`}).join('')}</div>
  <div class="duo tools"><a class="tool" href="#road/stop"><span class="row-ic c-red">${IC.gauge}</span><b>${t('tool_stop')}</b></a><a class="tool" href="#road/limits"><span class="row-ic c-blue">${IC.limit}</span><b>${t('tool_lim')}</b></a></div>
  <nav class="rows">${row('#road/guide','book',t('road_more'),'c-ink')}</nav></div>`;
@@ -223,7 +227,7 @@ function renderSigns(){
  $('#v-signs').innerHTML=`<div class="wrap"><header class="scr-h"><h1>${t('signs_title')}</h1>${seg('sgtab',[['browse',t('sg_browse')],['quiz',t('sg_quiz')]],SG.tab)}</header>
  <div id="sgBrowse"${SG.tab!=='browse'?' hidden':''}><label class="search">${IC.search}<input type="search" id="sgSearch" placeholder="${esc(t('sg_search'))}" aria-label="${esc(t('sg_search'))}" value="${esc(SG.q)}" autocomplete="off" enterkeyhint="search"></label>${chips(SG.group,'data-sgg')}<div id="sgGrid"></div>
  <p class="foot">${t('sg_credit')} <a href="${OD.SIGN_SOURCE.url}" target="_blank" rel="noopener">${t('sg_srcLink')}</a></p></div>
- <div id="sgQuiz"${SG.tab!=='quiz'?' hidden':''}>${chips(SG.quizGroup,'data-sgq')}<div id="sgCard"></div></div></div>`;
+ <div id="sgQuiz"${SG.tab!=='quiz'?' hidden':''}><a class="hbanner" href="#test/hard"><span class="hb-ic">${IC.flame}</span><span class="bn-tx"><b>${t('ht_title')}</b><span>${t('ht_sub',{n:HN,s:HSEC})}</span></span><span class="bn-go">${IC.chev}</span></a>${chips(SG.quizGroup,'data-sgq')}<div id="sgCard"></div></div></div>`;
  renderGrid();if(SG.tab==='quiz')renderSignQuiz();
 }
 function renderGrid(){
@@ -265,10 +269,13 @@ function qView(q){
 }
 function renderTest(){
  const best=Store.d.test.best||0,run=TS&&!TS.done&&(TS.i>0||TS.ans!=null);
- $('#v-test').innerHTML=`<div class="wrap"><div class="t-intro">${ring(best,TN,best||'?',136)}<h1>${t('test_title')}</h1>
- <div class="chipline"><span>${t('t_chip_q')}</span><span>${t('t_chip_pass')}</span></div>
- ${run?`<a class="btn primary big" href="#test/run">${t('t_resume')} <span dir="ltr">${TS.i+1}/${TN}</span></a><button type="button" class="btn ghost big" data-t-start>${t('t_restart')}</button>`:`<button type="button" class="btn primary big" data-t-start>${IC.play}<span>${t('test_start')}</span></button>`}
- <p class="foot">${t('t_notOfficial')}</p></div></div>`;
+ const H=Store.d.hard,hb=H.best||0,hrun=HT&&!HT.done&&(HT.i>0||HT.ans!=null);
+ $('#v-test').innerHTML=`<div class="wrap"><header class="scr-h"><h1>${t('tab_test')}</h1></header><div class="tcards">
+ <article class="tcard">${ring(best,TN,best||'?',92)}<div class="tc-tx"><h2>${t('test_title')}</h2><div class="chipline"><span>${t('t_chip_q')}</span><span>${t('t_chip_pass')}</span></div></div>
+  <div class="tc-act">${run?`<a class="btn primary" href="#test/run">${t('t_resume')} <span dir="ltr">${TS.i+1}/${TN}</span></a><button type="button" class="btn ghost" data-t-start>${t('t_restart')}</button>`:`<button type="button" class="btn primary" data-t-start>${IC.play}<span>${t('test_start')}</span></button>`}</div></article>
+ <article class="tcard hard">${ring(hb,HN,hb||'?',92)}<div class="tc-tx"><h2>${t('ht_title')}</h2><div class="chipline"><span>${t('ht_chip_q',{n:HN})}</span><span>${t('ht_chip_t',{s:HSEC})}</span><span>${t('ht_chip_pass',{p:HPASS})}</span></div></div>
+  <div class="tc-act">${hrun?`<a class="btn call" href="#test/hard">${t('t_resume')} <span dir="ltr">${HT.i+1}/${HN}</span></a><button type="button" class="btn ghost" data-h-start>${t('t_restart')}</button>`:`<button type="button" class="btn call" data-h-start>${IC.flame}<span>${t('ht_start')}</span></button>`}</div></article>
+ </div><p class="foot">${t('t_notOfficial')}</p></div>`;
 }
 function renderRun(){
  const f=$('#focus');f.className='focus quizrun';f.hidden=false;
@@ -282,6 +289,55 @@ function renderRun(){
  f.innerHTML=top+`<div class="q-body">${v.sign?`<div class="q-sign${isWide(v.sign)?' w':''}">${sign(v.sign,'?')}</div>`:''}<h2 class="q-text">${esc(v.text)}</h2>
  <div class="opts">${v.opts.map(o=>`<button type="button" class="opt${done?(o.v===v.right?' right':o.v===TS.ans?' wrong':' dim'):''}" data-tans="${o.v}"${done?' disabled':''}>${esc(o.lab)}</button>`).join('')}</div></div>
  ${done?`<footer class="q-fb ${ok?'ok':'bad'}"><div class="q-fb-in">${fbHead(ok,v.rightLab)}<p>${esc(v.expl)}</p><button type="button" class="btn ${ok?'go':'primary'}" data-t-next>${TS.i===TN-1?t('test_finish'):t('test_next')}</button></div></footer>`:''}`;
+}
+
+/* ---------- hard signs test: 30 signs, a clock on every question, look-alike choices ---------- */
+const HN=30,HSEC=15,HPASS=27;let HT=null,hRaf=0;
+/* signs that are easy to mix up: wrong answers come from here first */
+const FAM=[['stop','give','mStop','mGive','lRed'],['zbend','dblL','dblR','bendR','bendL'],['narrowR','twoway','dualEnd','divert'],['ascent','descent','headroom'],
+ ['tjunc','cross','rbwarn','dead'],['hump','bumpy','sand','rocks'],['cyclists','animals','plane','noped','nohorse'],['maxWt','maxLen','maxH','maxW','limit'],
+ ['noped','nobus','nohorse','closed','nohorn'],['endAll','endLimit','endNoOver','endNoOverT','limit'],['count300','count200','count100'],['rbAnti','rbClock','rbman','rbwarn'],
+ ['motorway','motorwayEnd','dead','oneway'],['firstaid','hosp','phone','fuel','mechanic','camp'],['park','parkDis','bus','mParkYes','mDisabled','mBusOnly'],
+ ['oneway','ahead','mOneWay','aheadl','aheadr'],['right','left','turnR','turnL','uturnM'],['keepr','keepl','either','trucksRight'],
+ ['lRed','lAmber','lGreen','lStd','lPed','lCycle','lArrows'],['mDash','mWarnDash','mSolid','mSolidDash','mDblDash','mDouble'],
+ ['mNoPark','mLoad','mBusOnly','mParkYes','mDisabled'],['mStop','mGive','mTurnGap','mBox','mHatch','mRumble','mWadiPosts','mOneWay'],['places','subway','dead','motorway']];
+const HQUOTA={prio:1,warn:7,proh:3,end:2,info:6,mand:4,light:2,mark:5};
+function likeOf(id){const out=new Set();for(const f of FAM)if(f.includes(id))for(const x of f)if(x!==id&&OD.SIGNS[x])out.add(x);return [...out]}
+function distract(id,n,sameShape){
+ const wide=isWide(id),fit=x=>x!==id&&(!sameShape||isWide(x)===wide);let a=shuffle(likeOf(id).filter(fit));
+ if(a.length<n){const g=OD.SIGNS[id].g;a=a.concat(shuffle(OD.SIGN_IDS.filter(x=>fit(x)&&!a.includes(x)&&OD.SIGNS[x].g===g)))}
+ if(a.length<n)a=a.concat(shuffle(OD.SIGN_IDS.filter(x=>fit(x)&&!a.includes(x))));return a.slice(0,n)}
+function newHard(){
+ let ids=[];
+ for(const g in HQUOTA){const P=idsOf(g),W=P.map(id=>(Store.d.signs[id]||0)>=3?1:2.2);   /* signs you have not learned yet come up more */
+  for(let k=0;k<HQUOTA[g]&&P.length;k++){let r=Math.random()*W.reduce((a,b)=>a+b,0),i=0;for(;i<P.length-1;i++){r-=W[i];if(r<=0)break}ids.push(P[i]);P.splice(i,1);W.splice(i,1)}}
+ HT={qs:shuffle(ids).map(id=>{const k=Math.random()<0.5?'i':'n';return {k,id,opts:shuffle([id].concat(distract(id,3,k==='n')))}}),i:0,ok:0,ans:null,res:[],miss:[],done:false,left:HSEC,t0:0,used:0};
+ Store.d.hard.tries=(Store.d.hard.tries||0)+1;Store.save()}
+function hStop(){if(hRaf)cancelAnimationFrame(hRaf);hRaf=0}
+function hTick(now){hRaf=0;if(!HT||HT.done||HT.ans!=null||cur.sub!=='hard')return;
+ const dt=Math.min(0.25,Math.max(0,(now-HT.t0)/1000));HT.t0=now;HT.left-=dt;HT.used+=dt;   /* a hidden page gets no frames, so the clock waits */
+ if(HT.left<=0){HT.left=0;hAnswer('_t');return}
+ const c=$('#hClock');if(c){c.style.setProperty('--f',(HT.left/HSEC).toFixed(4));c.classList.toggle('warn',HT.left<=5);c.classList.toggle('alarm',HT.left<=3);const n=$('b',c),v=String(Math.ceil(HT.left));if(n.textContent!==v)n.textContent=v}
+ hRaf=requestAnimationFrame(hTick)}
+function hAnswer(v){const q=HT.qs[HT.i];hStop();HT.ans=v;const ok=v===q.id;HT.res[HT.i]=ok;if(ok)HT.ok++;else{HT.miss.push(q);if(navigator.vibrate)try{navigator.vibrate(60)}catch(_){}}Store.sign(q.id,ok);renderHard()}
+const mmss=s=>`<span dir="ltr">${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}</span>`;
+function renderHard(){
+ const f=$('#focus');f.className='focus quizrun hardrun';f.hidden=false;hStop();
+ const top=`<header class="fc-top"><button type="button" class="ib2" data-fc-close aria-label="${esc(t('sg_close'))}">${IC.x}</button><span class="dashes tight" aria-hidden="true">${HT.qs.map((_,i)=>`<i class="${i<HT.res.length?(HT.res[i]?'on':'bad'):i===HT.i&&!HT.done?'cur':''}"></i>`).join('')}</span><span class="fc-count" dir="ltr">${Math.min(HT.i+1,HN)}/${HN}</span></header>`;
+ if(HT.done){const pass=HT.ok>=HPASS;
+  f.innerHTML=top+`<div class="result">${ring(HT.ok,HN,HT.ok,150)}<h2 class="verdict ${pass?'ok':'bad'}">${t(pass?'ht_pass':'ht_fail',{p:HPASS})}</h2><p class="res-sub">${t('ht_score',{s:HT.ok,n:HN,m:mmss(HT.used)})}</p>
+  <div class="res-act"><button type="button" class="btn primary" data-h-start>${t('test_again')}</button><button type="button" class="btn ghost" data-fc-close>${t('sg_close')}</button></div>
+  <div class="cta"><b>${t('test_cta')}</b><span>${t('test_cta2')}</span><div class="cta-act"><a class="btn call" href="tel:${OD.COACH.tel}">${IC.phone}<span dir="ltr">${OD.COACH.show}</span></a><a class="btn wa" href="${waLink()}" target="_blank" rel="noopener">${IC.wa}<span>${t('whatsapp')}</span></a></div></div>
+  ${HT.miss.length?`<h3 class="psec-h">${t('test_review')}</h3><ul class="review">${HT.miss.map(q=>`<li><span class="rv-art${isWide(q.id)?' w':''}">${sign(q.id,'')}</span><div><b>${esc(OD.signName(q.id))}</b><p>${esc(OD.signNote(q.id))}</p></div></li>`).join('')}</ul>`:''}</div>`;return}
+ const q=HT.qs[HT.i],done=HT.ans!=null,ok=done&&HT.ans===q.id,late=HT.ans==='_t';
+ const st=id=>done?(id===q.id?' right':id===HT.ans?' wrong':' dim'):'';
+ const clock=`<div class="hclock${done?' stop':''}" id="hClock" style="--f:${(HT.left/HSEC).toFixed(4)}"><i></i><b>${Math.ceil(HT.left)}</b></div>`;
+ const body=q.k==='i'
+  ?`<div class="q-sign${isWide(q.id)?' w':''}">${sign(q.id,'?')}</div><h2 class="q-text">${t('sg_q')}</h2><div class="opts">${q.opts.map(id=>`<button type="button" class="opt${st(id)}" data-hans="${id}"${done?' disabled':''}>${esc(OD.signName(id))}</button>`).join('')}</div>`
+  :`<h2 class="q-text hq-name"><span>${t('ht_pick')}</span>${esc(OD.signName(q.id))}</h2><div class="hgrid${isWide(q.id)?' w':''}">${q.opts.map((id,i)=>`<button type="button" class="hopt${st(id)}" data-hans="${id}"${done?' disabled':''} aria-label="${i+1}">${sign(id,'')}${done?`<span>${esc(OD.signName(id))}</span>`:''}</button>`).join('')}</div>`;
+ f.innerHTML=top+clock+`<div class="q-body">${body}</div>
+ ${done?`<footer class="q-fb ${ok?'ok':'bad'}"><div class="q-fb-in">${ok?`<b>${IC.check}${t('sg_right')}</b>`:`<b>${IC.x}${late?t('ht_late'):t('sg_wrong')} ${esc(OD.signName(q.id))}</b>`}<p>${esc(OD.signNote(q.id))}</p><button type="button" class="btn ${ok?'go':'primary'}" data-h-next>${HT.i===HN-1?t('test_finish'):t('test_next')}</button></div></footer>`:''}`;
+ if(!done){HT.t0=performance.now();hRaf=requestAnimationFrame(hTick)}
 }
 
 /* ---------- pages that open from a list row ---------- */
@@ -318,8 +374,15 @@ function heroSync(){
 }
 function heroRun(){
  if(!OD.Sim||OD.Sim.isOpen())return;const h=$('#heroLive');
- if(cur.tab==='home'&&!cur.sub&&!cur.focus&&!document.hidden&&heroVisible&&h&&liveOK()){if(OD.Sim.attract(h)&&liveSeen)h.classList.add('on')}else OD.Sim.pause();
+ if(cur.tab==='home'&&!cur.sub&&!cur.focus&&!document.hidden&&heroVisible&&h&&liveOK()&&!heroRest){if(OD.Sim.attract(h)&&liveSeen)h.classList.add('on');heroArm()}
+ else{OD.Sim.pause();if(!heroRest){clearTimeout(heroTimer);heroTimer=0}}
 }
+/* the live hero rests on its last frame after 30 s without a touch: saves battery, and gives a weak phone
+   the idle time it needs for its own background work (Chrome only fetches app updates when it is idle) */
+const HERO_REST=30000;let heroRest=false,heroTimer=0,heroArmAt=0;
+function heroArm(){heroArmAt=Date.now();clearTimeout(heroTimer);heroTimer=setTimeout(()=>{heroTimer=0;if(OD.Sim&&!OD.Sim.isOpen()&&cur.tab==='home'&&!cur.sub){heroRest=true;OD.Sim.pause()}},HERO_REST)}
+function heroWake(){if(heroRest){heroRest=false;heroRun()}else if(heroTimer&&Date.now()-heroArmAt>1000)heroArm()}
+for(const k of ['pointerdown','keydown','wheel','scroll'])window.addEventListener(k,heroWake,{passive:true,capture:true});
 
 /* ---------- navigation ---------- */
 const TABS=['home','round','road','signs','test'];let cur={tab:'home',sub:null,focus:false},navCount=0;const scrollPos={};
@@ -332,10 +395,10 @@ function revisit(){let st=null;try{st=history.state}catch(e){}
  if(st&&typeof st.odi==='number'){const old=st.odi!==hIdx;hIdx=st.odi;hMax=Math.max(hMax,hIdx);return old}
  hIdx=++hMax;try{history.replaceState(Object.assign({},st,{odi:hIdx}),'')}catch(e){}return false}
 function route(){
- const prev=cur,r=parse(),key=r.tab+'/'+r.sub,old=revisit();
+ const prev=cur,r=parse(),key=r.tab+'/'+r.sub,old=revisit();heroRest=false;
  if(!prev.sub)scrollPos[prev.tab]=window.scrollY;
- const lesson=r.tab==='road'&&!!r.sub&&OD.C.lessons.some(l=>l.id===r.sub),run=r.tab==='test'&&r.sub==='run';
- r.focus=lesson||run;const sub=r.sub&&!r.focus?SUB[key]:null;
+ const lesson=r.tab==='road'&&!!r.sub&&OD.C.lessons.some(l=>l.id===r.sub),run=r.tab==='test'&&r.sub==='run',hard=r.tab==='test'&&r.sub==='hard',bx=r.tab==='road'&&r.sub==='barrels'&&!!OD.Barrels;
+ r.focus=lesson||run||hard||bx;hStop();const sub=r.sub&&!r.focus?SUB[key]:null;
  if(r.sub&&!r.focus&&!sub){location.replace('#'+r.tab);return}
  cur=r;closeSheet();
  if(!r.sub&&(prev.tab!==r.tab||prev.sub)&&r.tab!=='signs')RENDER[r.tab]();
@@ -344,7 +407,8 @@ function route(){
  if(sub){const d=sub();sv.innerHTML=`<div class="wrap prose">${d.html}</div>`;$('#barTitle').textContent=d.title;if(d.after)d.after();mountScenes(sv)}else sv.innerHTML='';
  document.body.classList.toggle('is-sub',!!sub);
  const f=$('#focus');
- if(lesson)openStory(r.sub);else if(run){if(!TS)newTest();renderRun()}else{f.hidden=true;f.innerHTML='';ST=null;hush()}
+ if(lesson)openStory(r.sub);else if(run){if(!TS)newTest();renderRun()}else if(hard){if(!HT)newHard();renderHard()}else{f.hidden=true;f.innerHTML='';ST=null;hush()}
+ if(bx)OD.Barrels.open();else if(OD.Barrels&&OD.Barrels.isOpen())OD.Barrels.close();
  document.documentElement.classList.toggle('focus-open',!!r.focus);
  $$('.nav a').forEach(a=>{if(a.dataset.v===r.tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  window.scrollTo(0,!r.sub&&(prev.tab===r.tab||old)?(scrollPos[r.tab]||0):0);
@@ -352,7 +416,7 @@ function route(){
  heroSync();
 }
 function refresh(){renderHome();renderRound();if(cur.tab==='home'&&!cur.sub)heroSync()}
-function renderAll(){applyStatic();renderHome();renderRound();renderRoad();renderSigns();renderTest();if(OD.Sim)OD.Sim.relabel()}
+function renderAll(){applyStatic();renderHome();renderRound();renderRoad();renderSigns();renderTest();if(OD.Sim)OD.Sim.relabel();if(OD.Barrels)OD.Barrels.relabel()}
 function setLang(l){OD.lang=l;try{localStorage.setItem('od.lang',l)}catch(e){}renderAll();const p=cur;cur={tab:p.tab,sub:p.sub?'~':null,focus:false};route()}
 function applyTheme(){const th=Store.d.theme||'auto';document.documentElement.dataset.theme=th;const dark=th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);$('meta[name="theme-color"]').setAttribute('content',dark?'#0B0F14':'#F2F4F7')}
 
@@ -375,7 +439,7 @@ document.addEventListener('click',e=>{
  if(d.oman!=null){openOman(+d.oman);return}
  if(d.st){storyStep(+d.st);return}
  if(b.hasAttribute('data-voice')){voiceOn=!voiceOn;try{localStorage.setItem('od.voice',voiceOn?'1':'0')}catch(_){}if(!voiceOn)hush();if(ST)renderStory();return}
- if(b.id==='resetBtn'){if(d.sure){Store.reset();TS=null;toast(t('resetDone'));delete d.sure;b.textContent=t('resetProg');renderHome();renderRound();renderRoad();renderSigns();renderTest();return}d.sure='1';b.textContent=t('resetSure');setTimeout(()=>{if(b.isConnected&&d.sure){delete d.sure;b.textContent=t('resetProg')}},3500);return}
+ if(b.id==='resetBtn'){if(d.sure){Store.reset();TS=null;HT=null;toast(t('resetDone'));delete d.sure;b.textContent=t('resetProg');renderHome();renderRound();renderRoad();renderSigns();renderTest();return}d.sure='1';b.textContent=t('resetSure');setTimeout(()=>{if(b.isConnected&&d.sure){delete d.sure;b.textContent=t('resetProg')}},3500);return}
  if(b.id==='installBtn'){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null})}else{const h=$('#installHelp');if(h){h.hidden=false;h.classList.add('flash')}}return}
  if(b.id==='shareBtn'){const url=location.href.split('#')[0];if(navigator.share)navigator.share({title:t('appName'),url}).catch(()=>{});else copyText(url,t('linkCopied'));return}
  if(d.sgg){SG.group=d.sgg;$$('[data-sgg]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderGrid();return}
@@ -384,6 +448,9 @@ document.addEventListener('click',e=>{
  if(d.sgans){if(SG.ans!=null)return;SG.ans=d.sgans;const ok=SG.ans===SG.cur;SG.streak=ok?SG.streak+1:0;Store.sign(SG.cur,ok);if(navigator.vibrate&&!ok)try{navigator.vibrate(60)}catch(_){}renderSignQuiz();return}
  if(b.hasAttribute('data-sgnext')){nextSign();return}
  if(b.hasAttribute('data-t-start')){newTest();if(cur.sub==='run')renderRun();else location.hash='#test/run';return}
+ if(b.hasAttribute('data-h-start')){newHard();if(cur.sub==='hard')renderHard();else location.hash='#test/hard';return}
+ if(d.hans!=null&&HT&&HT.ans==null&&cur.sub==='hard'){hAnswer(d.hans);return}
+ if(b.hasAttribute('data-h-next')&&HT){HT.ans=null;HT.i++;HT.left=HSEC;if(HT.i>=HN){HT.done=true;const h=Store.d.hard;h.best=Math.max(h.best||0,HT.ok);if(HT.ok>=HPASS)h.pass=1;Store.save()}renderHard();const qb=$('.q-body');if(qb)qb.scrollTop=0;return}
  if(d.tans!=null&&TS&&TS.ans==null){const q=TS.qs[TS.i],v=qView(q),raw=d.tans;TS.ans=q.k==='q'?+raw:raw;const ok=TS.ans===v.right;TS.res[TS.i]=ok;if(ok)TS.ok++;else{TS.miss.push(q);if(navigator.vibrate)try{navigator.vibrate(60)}catch(_){}}renderRun();return}
  if(b.hasAttribute('data-t-next')&&TS){TS.ans=null;TS.i++;if(TS.i>=TN){TS.done=true;Store.d.test.best=Math.max(Store.d.test.best||0,TS.ok);Store.save()}renderRun();const qb=$('.q-body');if(qb)qb.scrollTop=0;return}
  if(b.closest('.nav')&&d.v===cur.tab&&!cur.sub){e.preventDefault();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});return}
@@ -397,14 +464,23 @@ document.addEventListener('keydown',e=>{if(!ST||cur.sub==null)return;if(e.key===
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const h=$('#installHelp');if(h)h.hidden=true});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;if(cur.sub==='settings')route()});
 window.addEventListener('scroll',()=>{$('#bar').classList.toggle('scrolled',window.scrollY>4)},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(!OD.Sim)return;if(document.hidden)OD.Sim.pause();else if(OD.Sim.isOpen())OD.Sim.resume();else heroSync()});
+document.addEventListener('visibilitychange',()=>{if(!OD.Sim)return;if(document.hidden)OD.Sim.pause();else if(OD.Sim.isOpen())OD.Sim.resume();else{heroRest=false;heroSync()}});
 
 /* ---------- start ---------- */
 if(OD.Sim){OD.Sim.mount();OD.Sim.onChange=refresh;OD.Sim.onClose=heroSync;OD.Sim.onLive=()=>{liveSeen=true;const h=$('#heroLive');if(h)h.classList.add('on')};OD.Sim.onSlow=()=>{liveBlocked=true;const h=$('#heroLive');if(h)h.classList.remove('on')}}
+if(OD.Barrels){OD.Barrels.onExit=()=>goBack('#road');OD.Barrels.onResult=(side,pass,hints)=>{Store.bx(side,pass,hints);renderRoad();renderHome()}}
 applyTheme();if(matchMedia('(prefers-color-scheme: dark)').addEventListener)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 /* the app places the scroll itself (per tab); the browser's own restore fights it on reload */
 try{history.scrollRestoration='manual'}catch(e){}
 renderAll();window.addEventListener('hashchange',()=>{navCount++;route()});cur={tab:'~',sub:null,focus:false};route();
 {const v=$('#v-'+cur.tab);if(v&&!cur.sub&&!RM){v.classList.remove('enter');v.classList.add('boot');setTimeout(()=>v.classList.remove('boot'),1400)}}
-if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* updates: Chrome only looks for a new sw.js once the page goes quiet, and a busy page (the live 3D hero
+   on a slow phone) may never go quiet — so ask for it ourselves: shortly after opening, and when the app comes back */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const SW=navigator.serviceWorker;let swLast=0;
+  const swCheck=()=>{const t=Date.now();if(t-swLast<6e5)return;swLast=t;
+    SW.getRegistration().then(r=>{if(r&&r.active&&!r.installing&&!r.waiting)return r.update()}).catch(()=>{})};
+  window.addEventListener('load',()=>{SW.register('sw.js').catch(()=>{});setTimeout(swCheck,3000)});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swCheck()});
+}
 })();
