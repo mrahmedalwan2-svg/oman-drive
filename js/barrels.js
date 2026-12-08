@@ -1,7 +1,8 @@
-/* Barrels test trainer (the drum test of the ROP yard test).
-   The car starts between two barrels beside a passage of two rows of four barrels, then reverses into and
-   through the passage without touching a barrel. The six reference-point steps follow the Abu Hamza driving
-   school. The yard is laid out from the textbook path, so each reference point falls where the steps say. */
+/* Barrels test trainer (the drum test of the ROP yard test, control stage).
+   The yard follows the ROP drum-test sheet: a passage of two rows of four drums, a lane in front of it, and a gate
+   of two drums at each end of the lane. You start in a gate, one drum in each mirror, and reverse into the passage
+   without touching a drum. The six reference-point steps follow the Abu Hamza driving school; the path behind them
+   is solved for this yard. */
 (function(){
 'use strict';
 const OD=window.OD=window.OD||{};
@@ -11,8 +12,13 @@ const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').ma
 
 /* ---------- geometry in metres. Plan: x east, y north. Car frame: origin at the rear axle, +x forward, +y left ---------- */
 const CAR={L:2.6,RO:0.85,FO:0.95,HW:0.865,MX:1.95,MW:0.14,EX:1.25,EY:0.37,EH:1.15,DMAX:35*DEG,RATIO:15.5};
-const RMIN=CAR.L/Math.tan(CAR.DMAX),RB=0.29,BH=0.88,SP=2.2;
-const IDEAL={d1:1.0,th1:40*DEG,d2:1.2,gap:0.5};
+const RMIN=CAR.L/Math.tan(CAR.DMAX),RB=0.29,BH=0.88;
+/* the ROP sheet (stage 2). It measures from the drum skin (its inset marks the measuring dot), so these are clear gaps,
+   except along a row, where the drums stand 2.60 m apart, 7.80 m from first to last */
+const ROP={pass:2.20,sp:2.60,lane:2.90,gate:2.20,gates:21};
+const SP=ROP.sp;
+const GATE_LX=0.6;   /* at the start the gate drums stand beside the back doors, just behind the mirrors, so each mirror shows one */
+const GAP=0.34;      /* step 3: the side gap to the first drum when you straighten; the widest safe path in this yard */
 const VMAX=0.8,ACC=1.4,DEC=3.2,SRATE=0.62,VAUTO=0.7,VFIN=1.05;
 
 function move(p,ds,d){
@@ -29,17 +35,22 @@ const aBehindL=(p,q)=>{const r=rel(eyeP(p),q);return Math.atan2(-r.x,r.y)/DEG}; 
 const centre=p=>at(p,(CAR.L+CAR.FO-CAR.RO)/2,0);
 const corners=p=>[at(p,-CAR.RO,CAR.HW),at(p,-CAR.RO,-CAR.HW),at(p,CAR.L+CAR.FO,CAR.HW),at(p,CAR.L+CAR.FO,-CAR.HW)];
 
-/* ---------- the yard ---------- */
+/* ---------- the yard: the passage runs south from its mouth (y=0); the lane crosses in front of it ---------- */
 const Y=(()=>{
- const s0={x:0,y:0,h:0},s1=move(s0,-IDEAL.d1,0),s2=move(s1,-IDEAL.th1*RMIN,-CAR.DMAX),s3=move(s2,-IDEAL.d2,0),s4=move(s3,-(Math.PI/2-IDEAL.th1)*RMIN,-CAR.DMAX);
- const b1=at(s3,-CAR.RO,-(CAR.HW+IDEAL.gap+RB)),ox=-s4.x,oy=-b1.y,W=b1.x-s4.x;
- const P0={x:s0.x+ox,y:s0.y+oy,h:0},bar=[];
+ const W=ROP.pass/2+RB,yIn=RB+ROP.lane+RB,yOut=yIn+2*RB+ROP.gate,GX=ROP.gates/2,bar=[];
  for(let i=0;i<4;i++){bar.push({x:W,y:-i*SP,row:'R',i});bar.push({x:-W,y:-i*SP,row:'L',i})}
- /* the start gate: one barrel in each mirror. On full lock the front swings wide, so the outer barrel stands further out */
- const GX=-CAR.RO,GIN=CAR.HW+0.75+RB,GOUT=CAR.HW+1.45+RB;
- for(const q of [at(P0,GX,GOUT),at(P0,GX,-GIN)]){bar.push({x:q.x,y:q.y,row:'gR'});bar.push({x:-q.x,y:q.y,row:'gL'})}
- const yb=-3*SP-RB-0.45;
- return {W,P0,bar,box:{x0:-1.62,x1:1.62,y1:yb,y0:yb-6},pad:{x0:-12.5,x1:12.5,y0:-16,y1:8.5}};
+ for(const s of [1,-1])for(const y of [yIn,yOut])bar.push({x:s*GX,y,row:s>0?'gR':'gL'});
+ /* you finish with the whole car between the first and the last pair of drums */
+ return {W,GX,yIn,yOut,P0:{x:GX-GATE_LX,y:(yIn+yOut)/2,h:0},bar,box:{x0:-ROP.pass/2,x1:ROP.pass/2,y0:-3*SP,y1:0},pad:{x0:-15.5,x1:15.5,y0:-12.5,y1:9}};
+})();
+/* the textbook path for this yard: straight back, full lock, straighten with GAP to the first drum and reverse until the
+   back of the car is level with it, full lock again until straight, straight in. Solved so the car ends in the middle */
+const IDEAL=(()=>{
+ const K=CAR.HW+GAP+RB,x4=a=>Y.W-RMIN+CAR.RO*Math.cos(a)+(RMIN-K)*Math.sin(a);
+ let lo=0,hi=Math.atan2(RMIN-K,CAR.RO);for(let i=0;i<60;i++){const m=(lo+hi)/2;if(x4(m)<0)lo=m;else hi=m}
+ const th1=(lo+hi)/2,y3=CAR.RO*Math.sin(th1)+K*Math.cos(th1),d2=(Y.P0.y-RMIN*(1-Math.cos(th1))-y3)/Math.sin(th1);
+ const x3=Y.W+CAR.RO*Math.cos(th1)-K*Math.sin(th1),d1=Y.P0.x-(x3+RMIN*Math.sin(th1)+d2*Math.cos(th1));
+ return {d1,th1,d2,gap:GAP};
 })();
 
 /* one side of the test: where you start, which way you turn, the barrels you watch, and the textbook path */
@@ -55,6 +66,19 @@ function side(s){
 }
 const SIDES={1:side(1),'-1':side(-1)};
 
+/* the measurements of the ROP sheet, drawn on the yard for side s: l = the dimension line, ext = extension lines,
+   at = where the label sits, v = the number. The gaps between facing drums are clear gaps; along a row, centre to centre */
+function dimsFor(s){
+ const W=Y.W,R=RB,GX=Y.GX,yIn=Y.yIn,yOut=Y.yOut,o=W+0.75,gx=s*(GX-3);
+ return [
+  {v:ROP.pass,l:[-W+R,-3*SP,W-R,-3*SP],at:[0,-3*SP]},
+  {v:ROP.sp,l:[s*o,0,s*o,-SP],ext:[[s*(W+R+0.08),0,s*(o+0.15),0],[s*(W+R+0.08),-SP,s*(o+0.15),-SP]],at:[s*o,-SP/2]},
+  {v:3*ROP.sp,l:[-s*o,0,-s*o,-3*SP],ext:[[-s*(W+R+0.08),0,-s*(o+0.15),0],[-s*(W+R+0.08),-3*SP,-s*(o+0.15),-3*SP]],at:[-s*o,-1.5*SP]},
+  {v:ROP.lane,l:[s*W,R,s*W,yIn-R],at:[s*W,yIn/2]},
+  {v:ROP.gates,l:[-GX,yIn,GX,yIn],dash:true,at:[s*5.6,yIn]},
+  {v:ROP.gate,l:[gx,yIn+R,gx,yOut-R],ext:[[s*(GX-R-0.05),yIn+R,gx-s*0.15,yIn+R],[s*(GX-R-0.05),yOut-R,gx-s*0.15,yOut-R]],at:[gx,(yIn+yOut)/2]}];
+}
+
 /* ---------- the run ---------- */
 let S={hints:true};try{const v=JSON.parse(localStorage.getItem('od.bx')||'{}');if(v.hints!=null)S.hints=!!v.hints}catch(e){}
 const saveS=()=>{try{localStorage.setItem('od.bx',JSON.stringify(S))}catch(e){}};
@@ -65,12 +89,12 @@ function newRun(s,mode){
  D={C,mode,hints:mode==='watch'||S.hints,p:{x:C.start.x,y:C.start.y,h:C.start.h},v:0,d:0,dT:0,rev:false,trav:0,t:0,k:1,done:false,res:null,close:9,closeIdx:-1,pill:'',hitT:0,
   auto:mode==='watch'?{i:0,tt:0,dist:0,v:0,h0:C.start.h,h1:wrap(C.start.h-Math.PI/2)}:null,note:'',noteT:0};
 }
+/* the body only: the mirrors (about 0.95 m up) pass over the drums (0.88 m tall) */
 function contact(p){
  let min=9,idx=-1;
  for(let i=0;i<Y.bar.length;i++){const r=rel(p,Y.bar[i]);
   const bx=Math.max(-CAR.RO-r.x,0,r.x-(CAR.L+CAR.FO)),by=Math.max(Math.abs(r.y)-CAR.HW,0);
-  const mx=Math.max(CAR.MX-0.08-r.x,0,r.x-(CAR.MX+0.06)),my=Math.max(Math.abs(r.y)-(CAR.HW+CAR.MW),0);
-  const d=Math.min(Math.hypot(bx,by),Math.hypot(mx,my))-RB;if(d<min){min=d;idx=i}}
+  const d=Math.hypot(bx,by)-RB;if(d<min){min=d;idx=i}}
  return {min,idx};
 }
 const inside=(q,b)=>q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1;
@@ -105,25 +129,26 @@ function autoStep(h){
  A.v=-(a.r==='fin'?VFIN:VAUTO);D.rev=true;
 }
 
-/* which step you are on, from what your hands do; and whether that was early or late */
+/* which step you are on, from what your hands do; and whether that was early or late. The limits are about two thirds of
+   the way to a touch, measured on this yard with the later steps done right */
 const sideGap=()=>Math.abs(rel(D.p,D.C.B1).y)-CAR.HW-RB;
 function cue2(){const C=D.C;return C.s>0?aRight(D.p,C.B1)>=C.A2-0.2:aBehindL(D.p,C.B2)<=C.A2+0.2}
 function track(){
  const C=D.C,lf=lockFrac(),k0=D.k;
  if(D.k===1&&D.trav>0.04)D.k=2;
- if(D.k<=2&&lf>0.6){D.k=3;if(D.hints){const e=C.s>0?aRight(D.p,C.B1)-C.A2:C.A2-aBehindL(D.p,C.B2);if(e<-3)note('bx_early');else if(e>6)note('bx_late')}}
- else if(D.k===3&&lf<0.3){D.k=4;if(D.hints){const g=sideGap();if(g>IDEAL.gap+0.3)note('bx_early');else if(g<IDEAL.gap-0.22)note('bx_late')}}
- else if(D.k===4&&lf>0.6){D.k=5;if(D.hints){const b=rel(D.p,C.B1).x+CAR.RO;if(b<-0.35)note('bx_early');else if(b>0.5)note('bx_late')}}
+ if(D.k<=2&&lf>0.6){D.k=3;if(D.hints){const e=C.s>0?aRight(D.p,C.B1)-C.A2:C.A2-aBehindL(D.p,C.B2);if(e<-3.5)note('bx_early');else if(e>5)note('bx_late')}}
+ else if(D.k===3&&lf<0.3){D.k=4;if(D.hints){const g=sideGap();if(g>IDEAL.gap+0.13)note('bx_early');else if(g<IDEAL.gap-0.13)note('bx_late')}}
+ else if(D.k===4&&lf>0.6){D.k=5;if(D.hints){const b=rel(D.p,C.B1).x+CAR.RO;if(b<-0.25)note('bx_early');else if(b>0.2)note('bx_late')}}
  else if(D.k===5&&lf<0.3&&Math.abs(wrap(D.p.h-Math.PI/2))<12*DEG)D.k=6;
  if(D.k!==k0)D.pill='';
 }
 /* the hint for the next move. It looks a little ahead of the car, so it shows while there is still time to react */
-const LEAD=0.2;
+const LEAD={2:0.2,3:0.2,4:0.45,5:0.5};   /* metres looked ahead at each step */
 function pillNow(){
- if(!D||D.done||!D.hints)return '';const C=D.C,p=D.p,lf=lockFrac(),moving=D.v<-0.1,q=moving?move(p,-LEAD,D.d):p,turnK=C.s>0?'now_turnR':'now_turnL';
+ if(!D||D.done||!D.hints)return '';const C=D.C,p=D.p,lf=lockFrac(),moving=D.v<-0.1,q=moving?move(p,-(LEAD[Math.max(2,D.k)]||0.2),D.d):p,turnK=C.s>0?'now_turnR':'now_turnL';
  if(D.k<=2){if(lf>=0.6)return '';return (C.s>0?aRight(q,C.B1)>=C.A2-0.2:aBehindL(q,C.B2)<=C.A2+0.2)?turnK:''}
  if(D.k===3){if(lf<=0.6)return '';const b=rel(q,C.B1),g=Math.abs(b.y)-CAR.HW-RB;   /* the gap left, or (after a late turn) the gap no longer closing */
-  return b.x<-CAR.RO&&(g<=IDEAL.gap+0.04||(moving&&g>sideGap()+0.002))||Math.abs(wrap(q.h-C.start.h))>=IDEAL.th1+4*DEG?'now_straight':''}
+  return b.x<-CAR.RO&&(g<=IDEAL.gap+0.1||(moving&&g>sideGap()+0.002))||Math.abs(wrap(q.h-C.start.h))>=IDEAL.th1+4*DEG?'now_straight':''}
  if(D.k===4){if(lf>=0.3)return '';return rel(q,C.B1).x>=-CAR.RO-0.05?turnK:''}
  if(D.k===5){if(lf<=0.6)return '';return Math.abs(wrap(q.h-Math.PI/2))<=3*DEG||Math.abs(wrap(p.h-Math.PI/2))<=3*DEG?'now_straight':''}
  if(inBox(p))return 'now_stop';
@@ -141,7 +166,7 @@ function end(pass,kind,idx){
 }
 
 /* ---------- 3D ---------- */
-let R3=null,raf=0,last=0,focus={x:0,y:0},SHOT=null;
+let R3=null,raf=0,last=0,focus={x:0,y:0,w:12,h:12},SHOT=null;
 const P3=(x,y,h)=>new THREE.Vector3(x,h||0,-y);
 function rng(seed){let s=seed>>>0;return ()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const x=new THREE.CanvasTexture(c);x.anisotropy=4;return x}
@@ -168,7 +193,15 @@ function build3D(cv){
   const len=Math.hypot(x1-x0,y1-y0),k=new THREE.Mesh(kerbG,kerbM);k.scale.x=len;k.position.copy(P3((x0+x1)/2,(y0+y1)/2,0.11));k.rotation.y=Math.atan2(y1-y0,x1-x0);scene.add(k)}
  const lineM=MB({color:0xf4f4f0}),lineG=G(new THREE.PlaneGeometry(1,1));
  const line=(x0,y0,x1,y1,w,m)=>{const l=new THREE.Mesh(lineG,m||lineM),len=Math.hypot(x1-x0,y1-y0);l.scale.set(len,w,1);l.rotation.x=-Math.PI/2;l.rotation.z=Math.atan2(y1-y0,x1-x0);l.position.copy(P3((x0+x1)/2,(y0+y1)/2,0.02));scene.add(l);return l};
- const B=Y.box;line(B.x0,B.y0,B.x1,B.y0,0.12);line(B.x0,B.y1,B.x1,B.y1,0.12);line(B.x0,B.y0,B.x0,B.y1,0.12);line(B.x1,B.y0,B.x1,B.y1,0.12);
+ const B=Y.box;line(B.x0,B.y0,B.x1,B.y0,0.12);line(B.x0,B.y1,B.x1,B.y1,0.12);   /* the car ends between these two lines */
+ /* the sheet's measurements, shown before you start: dimension lines on the ground (labels are HTML, see dimsFor) */
+ const dimM=MB({color:0xffd75e,transparent:true,opacity:0.95,depthWrite:false}),dims={};
+ for(const s of [1,-1]){const g=new THREE.Group(),seg=(x0,y0,x1,y1)=>{const l=line(x0,y0,x1,y1,0.05,dimM);scene.remove(l);g.add(l)};
+  const dash=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/0.5));for(let i=0;i<n;i++){const a=i/n,b=(i+0.6)/n;seg(x0+(x1-x0)*a,y0+(y1-y0)*a,x0+(x1-x0)*b,y0+(y1-y0)*b)}};
+  for(const d of dimsFor(s)){if(d.dash){dash(...d.l);continue}seg(...d.l);
+   const [x0,y0,x1,y1]=d.l,L=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/L*0.18,ny=(x1-x0)/L*0.18;seg(x0-nx,y0-ny,x0+nx,y0+ny);seg(x1-nx,y1-ny,x1+nx,y1+ny);
+   for(const e of d.ext||[])seg(...e)}
+  g.visible=false;scene.add(g);dims[s]=g}
  /* a low wall and a few palms, so the mirrors show something beyond the barrels */
  const wallM=M({color:0xe9dcc2}),wallG=G(new THREE.BoxGeometry(1,1.1,0.35));
  for(const [x0,y0,x1,y1] of [[-24,-26,24,-26],[-24,17,24,17],[-24,-26,-24,17],[24,-26,24,17]]){const len=Math.hypot(x1-x0,y1-y0),w=new THREE.Mesh(wallG,wallM);w.scale.x=len;w.position.copy(P3((x0+x1)/2,(y0+y1)/2,0.55));w.rotation.y=Math.atan2(y1-y0,x1-x0);scene.add(w)}
@@ -212,7 +245,7 @@ function build3D(cv){
    pos.push(p.x+nx,0.025,-(p.y+ny),p.x-nx,0.025,-(p.y-ny));if(i){const j=i*2;idx.push(j-2,j-1,j,j-1,j+1,j)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);keep.push(g);const m=new THREE.Mesh(g,pathM);m.visible=false;scene.add(m);ghosts[s]=m}
  const cams={main:new THREE.PerspectiveCamera(38,1,0.1,240),lm:new THREE.PerspectiveCamera(30,1.4,0.08,150),rm:new THREE.PerspectiveCamera(30,1.4,0.08,150),look:new THREE.PerspectiveCamera(64,1.4,0.05,150)};
- return {renderer,scene,cams,car,carBody,wheels,drums,hitM,drumM,ring,ghosts,tailM,revM,mirrors,keep,spin:0};
+ return {renderer,scene,cams,car,carBody,wheels,drums,hitM,drumM,ring,ghosts,dims,tailM,revM,mirrors,keep,spin:0};
 }
 function dispose3D(){
  if(!R3)return;try{for(const o of R3.keep)if(o.dispose)o.dispose();R3.renderer.dispose();if(R3.renderer.forceContextLoss)R3.renderer.forceContextLoss()}catch(e){}R3=null;
@@ -233,15 +266,17 @@ function draw(time){
  const C=D.C,ref=D.done?null:(D.k<=2?(C.s>0?C.B1:C.B2):D.k<=4?C.B1:null);
  R3.ring.visible=!!ref&&D.hints;if(ref){R3.ring.position.copy(P3(ref.x,ref.y,0.03));const k=RM?1:1+0.12*Math.sin(time*5);R3.ring.scale.set(k,k,1)}
  for(const s of [1,-1])R3.ghosts[s].visible=D.hints&&s===C.s&&!D.done&&D.mode!=='brief';
+ const brief=D.mode==='brief'&&!SHOT;for(const s of [1,-1])R3.dims[s].visible=brief&&s===C.s;
  const cv=renderer.domElement,cr=cv.getBoundingClientRect(),W=cr.width,H=cr.height;if(W<2||H<2)return;
  const pr=Math.min(window.devicePixelRatio||1,2);if(renderer.getPixelRatio()!==pr)renderer.setPixelRatio(pr);
  const sz=renderer.getSize(new THREE.Vector2());if(Math.abs(sz.x-W)>0.5||Math.abs(sz.y-H)>0.5)renderer.setSize(W,H,false);
- /* main view: from above, following the car; the mirror strip covers the top, so aim a little north */
- const cc=centre(p),k=SHOT?0:0.08;focus.x+=(cc.x-focus.x)*k;focus.y+=(cc.y-focus.y)*k;
- const strip=ui.views.getBoundingClientRect(),sh=Math.max(0,strip.bottom-cr.top),asp=W/H,vf=38*DEG,dist=Math.max(11.5/(2*Math.tan(vf/2)*asp),13/(2*Math.tan(vf/2)))*(1+sh/H*0.9)*(SHOT?SHOT.zoom:1);
- const visH=2*dist*Math.tan(vf/2),north=visH*(sh/H)*0.5,el=(SHOT?SHOT.el:72)*DEG;
- const m=cams.main;m.aspect=asp;m.updateProjectionMatrix();m.position.copy(P3(focus.x,focus.y+north-dist*Math.cos(el),dist*Math.sin(el)));m.lookAt(P3(focus.x,focus.y+north,0));
+ /* main view: from above, framing the car and the passage (fitView, eased) in the part of the canvas below the mirror strip */
+ if(!SHOT){const f=fitView(),k=0.07;focus.x+=(f.x-focus.x)*k;focus.y+=(f.y-focus.y)*k;focus.w+=(f.w-focus.w)*k;focus.h+=(f.h-focus.h)*k}
+ const strip=ui.views.getBoundingClientRect(),bar=ui.top.getBoundingClientRect(),top=Math.min(H*0.6,Math.max(0,(strip.height?strip.bottom:bar.bottom)-cr.top)+8),m=cams.main;
+ if(SHOT&&SHOT.cam){const c=SHOT.cam;m.aspect=W/H;m.updateProjectionMatrix();m.position.copy(P3(c[0],c[1],c[2]));m.lookAt(P3(c[3],c[4],0))}   /* a fixed camera, for the card picture */
+ else aimMain(m,focus,W,H,top,(SHOT?SHOT.el:72)*DEG,SHOT?SHOT.zoom:1);
  renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);car.visible=true;renderer.render(scene,m);
+ dimLabels(brief,m,W,H,top);
  /* mirrors and the look view */
  const S2=Math.PI;
  placeCam(cams.lm,p,CAR.MX-0.05,CAR.HW+0.17,1.02,S2-9*DEG,-6*DEG);placeCam(cams.rm,p,CAR.MX-0.05,-CAR.HW-0.17,1.02,S2+9*DEG,-6*DEG);
@@ -252,6 +287,27 @@ function draw(time){
   car.visible=v!=='look';for(const mm of R3.mirrors)mm.visible=v==='look'||v==='main';const y=H-r.y-r.h;renderer.setViewport(r.x,y,r.w,r.h);renderer.setScissor(r.x,y,r.w,r.h);renderer.render(scene,cam)}
  renderer.setScissorTest(false);car.visible=true;for(const mm of R3.mirrors)mm.visible=true;
  frameLook();
+}
+/* put the main camera where the ground box f fills the canvas below `top`: a few rounds of project, recentre, rescale */
+function aimMain(m,f,W,H,top,el,zoom){
+ m.aspect=W/H;m.updateProjectionMatrix();
+ const tn=Math.tan(m.fov*DEG/2),aw=W*0.94,ah=(H-top)*0.92,cy=(top+H)/2,v=new THREE.Vector3();
+ const pts=[[f.x-f.w/2,f.y-f.h/2],[f.x+f.w/2,f.y-f.h/2],[f.x-f.w/2,f.y+f.h/2],[f.x+f.w/2,f.y+f.h/2]];
+ let ax=f.x,ay=f.y,dist=Math.max(f.w/(2*tn*W/H),f.h/(2*tn))*H/(H-top);
+ const place=()=>{m.position.copy(P3(ax,ay-dist*Math.cos(el),dist*Math.sin(el)));m.lookAt(P3(ax,ay,0));m.updateMatrixWorld()};
+ for(let it=0;it<5;it++){place();let x0=9e9,x1=-9e9,y0=9e9,y1=-9e9;
+  for(const [x,y] of pts){v.set(x,0,-y).project(m);const sx=(v.x+1)/2*W,sy=(1-v.y)/2*H;x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy)}
+  const ppm=H/(2*dist*tn);ax+=((x0+x1)/2-W/2)/ppm;ay-=((y0+y1)/2-cy)/(ppm*Math.sin(el));dist*=Math.max((x1-x0)/aw,(y1-y0)/ah)}
+ dist*=zoom;place();
+}
+/* the numbers of the dimension lines, as HTML over the canvas (sharp at any size) */
+function dimLabels(show,m,W,H,top){
+ const box=ui.dims;if(!show){if(!box.hidden)box.hidden=true;return}
+ const s=D.C.s,ds=dimsFor(s),key=s+OD.lang;
+ if(box.dataset.k!==key){box.dataset.k=key;const u=t('bx_m');box.innerHTML=ds.map(d=>`<span dir="${OD.lang==='ar'?'rtl':'ltr'}">${d.v.toFixed(d.v%1?2:0)} ${u}</span>`).join('')}
+ box.hidden=false;const v=new THREE.Vector3();
+ ds.forEach((d,i)=>{const el=box.children[i];v.set(d.at[0],0,-d.at[1]).project(m);const x=(v.x+1)/2*W,y=(1-v.y)/2*H,on=v.z<1&&x>16&&x<W-16&&y>top+10&&y<H-8;
+  el.style.visibility=on?'':'hidden';if(on)el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`});
 }
 /* the car's window frame drawn over the look view, with the pillar edge the step talks about */
 let lookKey='';
@@ -279,14 +335,14 @@ const EYE='<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 1
 function buildUI(){
  const el=document.createElement('div');el.className='drive bxd';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
  el.innerHTML=`<div class="dv-stage" dir="ltr"><canvas class="bx-cv"></canvas>
-  <div class="bx-views"><div class="bxv" data-v="lm"><span></span></div><div class="bxv look" data-v="look"><svg class="bx-frame" preserveAspectRatio="none" aria-hidden="true"></svg><span></span></div><div class="bxv" data-v="rm"><span></span></div></div>
+  <div class="bx-dims" aria-hidden="true" hidden></div><div class="bx-views"><div class="bxv" data-v="lm"><span></span></div><div class="bxv look" data-v="look"><svg class="bx-frame" preserveAspectRatio="none" aria-hidden="true"></svg><span></span></div><div class="bxv" data-v="rm"><span></span></div></div>
   <div class="dv-top"><button type="button" class="ib bx-x">${IX}</button><div class="dv-title" dir="auto"></div><button type="button" class="ib bx-re">${IRE}</button><button type="button" class="ib bx-hint">${IBULB}</button></div>
   <div class="bx-pill" dir="auto" hidden></div><div class="sim-toast" dir="auto" role="status" aria-live="assertive"></div><div class="nogl" dir="auto" hidden></div></div>
  <div class="dv-sheet"><ol class="sim-steps"></ol><div class="sim-cap" aria-live="polite"></div><div class="bx-side seg" role="group"></div>
   <div class="bx-ctl" dir="ltr"><button type="button" class="bx-full" data-steer="1">${ILOCK(1)}</button><div class="bx-wheel">${WHEEL}</div><button type="button" class="bx-full" data-steer="-1">${ILOCK(-1)}</button><button type="button" class="bx-rev"><b>R</b><span></span></button></div>
   <div class="sim-act"></div></div>`;
  document.body.appendChild(el);const q=s=>el.querySelector(s);
- ui={el,stage:q('.dv-stage'),cv:q('.bx-cv'),views:q('.bx-views'),vs:[...el.querySelectorAll('.bxv')],look:q('.bxv.look'),frame:q('.bx-frame'),title:q('.dv-title'),hint:q('.bx-hint'),re:q('.bx-re'),
+ ui={el,stage:q('.dv-stage'),cv:q('.bx-cv'),views:q('.bx-views'),dims:q('.bx-dims'),top:q('.dv-top'),vs:[...el.querySelectorAll('.bxv')],look:q('.bxv.look'),frame:q('.bx-frame'),title:q('.dv-title'),hint:q('.bx-hint'),re:q('.bx-re'),
   pill:q('.bx-pill'),toast:q('.sim-toast'),nogl:q('.nogl'),sheet:q('.dv-sheet'),steps:q('.sim-steps'),cap:q('.sim-cap'),sideSeg:q('.bx-side'),ctl:q('.bx-ctl'),wheel:q('.bx-wheel svg'),wheelBox:q('.bx-wheel'),
   full:[...el.querySelectorAll('.bx-full')],rev:q('.bx-rev'),act:q('.sim-act')};
  q('.bx-x').addEventListener('click',()=>{if(OD.Barrels.onExit)OD.Barrels.onExit();else OD.Barrels.close()});
@@ -323,13 +379,13 @@ function labels(){
 const stepKey=k=>'bx_'+(cur.s>0?'R':'L')+k;
 function renderSheet(){
  if(!ui)return;labels();const sh=ui.sheet,mode=D?D.mode:'brief',st=D&&D.done?'res':mode==='brief'?'brief':'run';
- sh.className='dv-sheet s-'+st;ui.sideSeg.hidden=st!=='brief';ui.ctl.hidden=st!=='run';ui.ctl.classList.toggle('auto',mode==='watch');
+ sh.className='dv-sheet s-'+st;ui.el.classList.toggle('brief',st==='brief');ui.sideSeg.hidden=st!=='brief';ui.ctl.hidden=st!=='run';ui.ctl.classList.toggle('auto',mode==='watch');
  ui.re.hidden=st==='brief';ui.hint.hidden=mode==='watch';
  ui.sideSeg.innerHTML=[1,-1].map(s=>{const o=(OD.Store&&OD.Store.d.bx||{})[s>0?'R':'L']||{};return `<button type="button" data-s="${s}" aria-pressed="${cur.s===s}">${t(s>0?'bx_R':'bx_L')}${o.pass?' ✓':''}</button>`}).join('');
  ui.steps.innerHTML='';ui.cap.innerHTML='';ui.act.innerHTML='';ui.pill.hidden=true;
  if(st==='brief'){
   const src=OD.C&&OD.C.src||{},a=id=>src[id]?`<a href="${src[id].url}" target="_blank" rel="noopener">${OD.L(src[id])}</a>`:'';
-  ui.cap.innerHTML=`<p class="brief">${t('bx_brief')}</p><p class="rule">${t('bx_rule')}</p><p class="bx-src">${t('bx_src')} ${a('ahR')}${OD.lang==='ar'?'، ':', '}${a('ahL')}</p>`;
+  ui.cap.innerHTML=`<p class="brief">${t('bx_brief')}</p><p class="rule">${t('bx_rule')}</p><p class="bx-src">${t('bx_rop')}</p><p class="bx-src">${t('bx_src')} ${a('ahR')}${OD.lang==='ar'?'، ':', '}${a('ahL')}</p>`;
   ui.act.innerHTML=`<button type="button" class="btn ghost" data-a="watch">${EYE}<span>${t('watch')}</span></button><button type="button" class="btn go" data-a="try">${PLAY}<span>${t('tryIt')}</span></button>`;
  }else if(st==='run'){
   if(mode==='watch')ui.act.innerHTML=`<button type="button" class="btn go" data-a="try">${PLAY}<span>${t('tryIt')}</span></button>`;
@@ -363,7 +419,14 @@ function tick(){
  if(pk!==shownPill){shownPill=pk;ui.pill.hidden=!pk;if(pk){ui.pill.textContent=t(pk);ui.pill.className='bx-pill'+(pk==='now_close'?' warn':'');void ui.pill.offsetWidth;ui.pill.classList.add('pop')}}
  if(D.note&&D.noteT!==shownNote){shownNote=D.noteT;toast(t(D.note),'info')}
 }
-function focusReset(){if(D){const c=centre(D.p);focus.x=c.x-1.5*D.C.s;focus.y=c.y-1.2}}
+/* what the main view keeps in frame: the car and the mouth of the passage; once the car is going in, the whole passage */
+function fitView(){
+ let x0=9e9,x1=-9e9,y0=9e9,y1=-9e9;const add=(x,y,r)=>{x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)};
+ for(const q of corners(D.p))add(q.x,q.y,0);
+ add(-Y.W,0,RB);add(Y.W,0,RB);if(D.mode==='brief'||D.k>=5||at(D.p,-CAR.RO,0).y<0)add(0,Y.box.y0,RB);
+ const m=1.1;return {x:(x0+x1)/2,y:(y0+y1)/2,w:Math.max(x1-x0+2*m,10),h:Math.max(y1-y0+2*m,10)};
+}
+function focusReset(){if(D)Object.assign(focus,fitView())}
 
 /* ---------- open and close ---------- */
 function isOpen(){return !!(ui&&!ui.el.hidden)}
@@ -387,6 +450,6 @@ OD.Barrels={open,close,isOpen,onExit:null,onResult:null,
  _input(o){if(!D)return;if(o.rev!=null)D.rev=!!o.rev;if(o.steer!=null)D.dT=o.steer*CAR.DMAX},
  _advance(sec){if(!D)return;const n=Math.ceil(sec/0.005);for(let i=0;i<n&&!D.done;i++)phys(0.005);tick()},
  _contact:p=>contact(p),
- _shot(o){SHOT=o||null;if(ui)ui.el.classList.toggle('shot',!!o);if(o&&D){const c=centre(D.p);focus.x=c.x+(o.dx||0);focus.y=c.y+(o.dy||0)}},_cue:()=>D?{a:D.C.s>0?aRight(D.p,D.C.B1):aBehindL(D.p,D.C.B2),A2:D.C.A2,k:D.k,pill:pillNow()}:null
+ _shot(o){SHOT=o||null;if(ui)ui.el.classList.toggle('shot',!!o);if(o&&D){Object.assign(focus,fitView());focus.x+=o.dx||0;focus.y+=o.dy||0}},_cue:()=>D?{a:D.C.s>0?aRight(D.p,D.C.B1):aBehindL(D.p,D.C.B2),A2:D.C.A2,k:D.k,pill:pillNow()}:null
 };
 })();
